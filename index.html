@@ -7,6 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="DiaDesk">
+  <meta name="robots" content="noindex, nofollow, noarchive">
   <link rel="manifest" href="./manifest.json">
   <title>DiaDesk | バス時刻表・乗り換え案内</title>
   <style>
@@ -908,9 +909,115 @@
       color: var(--text-muted);
       word-break: break-all;
     }
+
+    /* ===== 社内PINロック画面 ===== */
+    .pin-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: linear-gradient(160deg, #0f172a 0%, #1e293b 100%);
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .pin-gate.hidden {
+      display: none;
+    }
+
+    .pin-card {
+      width: 100%;
+      max-width: 340px;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid #334155;
+      border-radius: 18px;
+      padding: 26px 22px;
+      text-align: center;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    .pin-logo {
+      font-size: 24px;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+
+    .pin-desc {
+      font-size: 13px;
+      color: #cbd5e1;
+      margin-bottom: 18px;
+    }
+
+    .pin-input {
+      width: 100%;
+      height: 54px;
+      text-align: center;
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 0.45em;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 2px solid #475569;
+      background: #0f172a;
+      color: #ffffff;
+      outline: none;
+      margin-bottom: 12px;
+    }
+
+    .pin-input:focus {
+      border-color: #38bdf8;
+    }
+
+    .pin-submit {
+      width: 100%;
+      height: 46px;
+      border: none;
+      border-radius: 12px;
+      background: #0284c7;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .pin-submit:active {
+      background: #0369a1;
+    }
+
+    .pin-error {
+      min-height: 20px;
+      margin-top: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fca5a5;
+    }
+
+    .lock-btn {
+      border: 1px solid #475569;
+      background: rgba(30, 41, 59, 0.8);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
+  <!-- 初回起動時：社内PINコードロック画面 -->
+  <div id="pinGate" class="pin-gate" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+    <div class="pin-card">
+      <div id="pinTitle" class="pin-logo">🚌 DiaDesk</div>
+      <div class="pin-desc">社内専用ツールです。<br>4桁のPINコードを入力してください。</div>
+      <input type="password" id="pinInput" class="pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="••••" autocomplete="off" aria-label="PINコード">
+      <button type="button" id="pinSubmit" class="pin-submit">ロック解除</button>
+      <div id="pinError" class="pin-error" aria-live="polite"></div>
+    </div>
+  </div>
+
   <!-- 上部固定：運行条件コントロール -->
   <header class="sticky-top">
     <div class="brand-row">
@@ -918,7 +1025,10 @@
         <span>🚌 DiaDesk</span>
         <span class="brand-badge">窓口検索</span>
       </div>
-      <span id="networkStatus" class="status-pill">読込中...</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span id="networkStatus" class="status-pill">読込中...</span>
+        <button type="button" id="btnLockApp" class="lock-btn" title="画面をロック">🔒</button>
+      </div>
     </div>
 
     <div class="condition-bar">
@@ -1994,8 +2104,155 @@
         `).join('');
       }
 
-      // 起動
-      init();
+      // ============================================================
+      // 社内PIN認証（ソルト付きSHA-256ハッシュ照合・端末記憶）
+      // ============================================================
+      const PIN_SALT = 'DiaDesk-Auth-v1:';
+      const EXPECTED_PIN_HASH = 'ec1cad6b69a43bc13efe469f87f2936ae3dc8629d241c152e00e5d8f9bce7d33';
+      const AUTH_STORAGE_KEY = 'diadesk_auth_hash_v1';
+
+      // HTTPS/localhostではWeb Crypto API、非セキュア環境でも動く純粋JSフォールバック付きSHA-256
+      async function sha256Hex(message) {
+        if (window.crypto && window.crypto.subtle) {
+          const buf = new TextEncoder().encode(message);
+          const hashBuf = await window.crypto.subtle.digest('SHA-256', buf);
+          return Array.from(new Uint8Array(hashBuf))
+            .map((b) => b.toString(16).padStart(2, '0'))
+            .join('');
+        }
+        return sha256Fallback(message);
+      }
+
+      function sha256Fallback(ascii) {
+        const rightRotate = (value, amount) => (value >>> amount) | (value << (32 - amount));
+        const maxWord = Math.pow(2, 32);
+        const words = [];
+        const asciiBitLength = ascii.length * 8;
+        let hash = sha256Fallback.h || [];
+        let k = sha256Fallback.k || [];
+        let primeCounter = k.length;
+        const isComposite = {};
+        for (let candidate = 2; primeCounter < 64; candidate++) {
+          if (!isComposite[candidate]) {
+            for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+            hash[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
+            k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+          }
+        }
+        sha256Fallback.h = hash;
+        sha256Fallback.k = k;
+        hash = hash.slice(0, 8);
+        ascii += '\x80';
+        while ((ascii.length % 64) - 56) ascii += '\x00';
+        for (let i = 0; i < ascii.length; i++) {
+          const j = ascii.charCodeAt(i);
+          words[i >> 2] |= j << (((3 - i) % 4) * 8);
+        }
+        words[words.length] = (asciiBitLength / maxWord) | 0;
+        words[words.length] = asciiBitLength;
+        for (let j = 0; j < words.length; ) {
+          const w = words.slice(j, (j += 16));
+          const oldHash = hash.slice(0);
+          for (let i = 0; i < 64; i++) {
+            const w15 = w[i - 15], w2 = w[i - 2];
+            const a = hash[0], e = hash[4];
+            const temp1 =
+              hash[7] +
+              (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
+              ((e & hash[5]) ^ (~e & hash[6])) +
+              k[i] +
+              (w[i] =
+                i < 16
+                  ? w[i]
+                  : (w[i - 16] +
+                      (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
+                      w[i - 7] +
+                      (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) |
+                    0);
+            const temp2 =
+              (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
+              ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+            hash = [(temp1 + temp2) | 0].concat(hash);
+            hash[4] = (hash[4] + temp1) | 0;
+          }
+          for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+        }
+        let result = '';
+        for (let i = 0; i < 8; i++) {
+          for (let j = 3; j + 1; j--) {
+            const b = (hash[i] >> (j * 8)) & 255;
+            result += (b < 16 ? '0' : '') + b.toString(16);
+          }
+        }
+        return result;
+      }
+
+      function setupPinGate(onUnlocked) {
+        const gate = document.getElementById('pinGate');
+        const input = document.getElementById('pinInput');
+        const submit = document.getElementById('pinSubmit');
+        const errorEl = document.getElementById('pinError');
+        const lockBtn = document.getElementById('btnLockApp');
+
+        // 手動ロックボタン
+        if (lockBtn) {
+          lockBtn.addEventListener('click', () => {
+            try { localStorage.removeItem(AUTH_STORAGE_KEY); } catch (_) {}
+            input.value = '';
+            errorEl.textContent = '';
+            gate.classList.remove('hidden');
+            input.focus();
+          });
+        }
+
+        // すでに端末認証済みなら即解除して起動
+        try {
+          if (localStorage.getItem(AUTH_STORAGE_KEY) === EXPECTED_PIN_HASH) {
+            gate.classList.add('hidden');
+            onUnlocked();
+            return;
+          }
+        } catch (_) {}
+
+        let initialized = false;
+        const verifyPin = async () => {
+          const val = (input.value || '').trim();
+          if (val.length < 4) {
+            errorEl.textContent = '4桁のPINコードを入力してください';
+            return;
+          }
+          const hashed = await sha256Hex(PIN_SALT + val);
+          if (hashed === EXPECTED_PIN_HASH) {
+            try { localStorage.setItem(AUTH_STORAGE_KEY, EXPECTED_PIN_HASH); } catch (_) {}
+            errorEl.textContent = '';
+            gate.classList.add('hidden');
+            if (!initialized) {
+              initialized = true;
+              onUnlocked();
+            }
+          } else {
+            errorEl.textContent = 'PINコードが正しくありません';
+            input.value = '';
+            input.focus();
+          }
+        };
+
+        submit.addEventListener('click', verifyPin);
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') verifyPin();
+        });
+        // 4桁入力完了で自動的に解除判定（片手操作の高速化）
+        input.addEventListener('input', () => {
+          errorEl.textContent = '';
+          if (input.value.trim().length === 4) {
+            verifyPin();
+          }
+        });
+        setTimeout(() => input.focus(), 100);
+      }
+
+      // 起動（PIN認証通過後にアプリ本体を初期化）
+      setupPinGate(init);
     })();
   </script>
 </body>
