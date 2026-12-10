@@ -522,6 +522,64 @@
       white-space: nowrap;
     }
 
+    .fast-badge {
+      font-size: 11px;
+      font-weight: 800;
+      background: #ea580c;
+      color: #ffffff;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .short-badge {
+      font-size: 11px;
+      font-weight: 800;
+      background: #0284c7;
+      color: #ffffff;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .loop-badge {
+      font-size: 12px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 7px;
+      white-space: nowrap;
+    }
+
+    .loop-badge.right {
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #7dd3fc;
+    }
+
+    .loop-badge.left {
+      background: #fce7f3;
+      color: #9d174d;
+      border: 1px solid #f9a8d4;
+    }
+
+    .loop-compare-banner {
+      background: #eff6ff;
+      border: 1.5px solid #60a5fa;
+      color: #1e3a8a;
+      border-radius: 12px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .loop-compare-banner.show {
+      display: flex;
+    }
+
     .jump-next-btn {
       border: 1px solid #16a34a;
       background: #dcfce7;
@@ -1201,6 +1259,9 @@
       </div>
     </div>
 
+    <!-- 循環線 右回り／左回り 自動比較バナー -->
+    <div id="loopCompareBanner" class="loop-compare-banner" role="status"></div>
+
     <!-- 検索結果リスト -->
     <section id="resultList" class="result-list" aria-live="polite"></section>
   </main>
@@ -1308,6 +1369,7 @@
         resultSummary: document.getElementById('resultSummary'),
         btnJumpNext: document.getElementById('btnJumpNext'),
         holidayBanner: document.getElementById('holidayBanner'),
+        loopCompareBanner: document.getElementById('loopCompareBanner'),
         metaInfo: document.getElementById('metaInfo'),
         resultList: document.getElementById('resultList'),
         openPdfModal: document.getElementById('openPdfModal'),
@@ -2027,6 +2089,7 @@
 
         if (items.length === 0) {
           if (els.btnJumpNext) els.btnJumpNext.style.display = 'none';
+          if (els.loopCompareBanner) els.loopCompareBanner.classList.remove('show');
           els.resultList.innerHTML = `
             <div class="empty-state">
               <strong>該当する便が見つかりませんでした</strong>
@@ -2036,10 +2099,26 @@
           return;
         }
 
+        // 循環線の右回り・左回り自動比較バナーを更新
+        updateLoopCompareBanner(items);
+
         const nowMin = getNowMinutes();
         const visible = items.slice(0, state.showLimit);
-        // 現在時刻以降で一番近い便のインデックスを特定
+        // 現在時刻以降で一番近い便（次の便）と、現在時刻以降で一番早く到着する便（最速着）を特定
         const nextIdx = visible.findIndex((item) => item.depMin >= nowMin);
+        let fastestArrMin = Infinity;
+        visible.forEach((item) => {
+          if (item.depMin >= nowMin && item.arrMin < fastestArrMin) {
+            fastestArrMin = item.arrMin;
+          }
+        });
+
+        // 所要時間の最短判定（便ごとの所要時間に差がある場合のみ「⚡ 最短」を表示）
+        const durations = visible.map((it) => it.duration);
+        const minDuration = Math.min(...durations);
+        const maxDuration = Math.max(...durations);
+        const hasDurationDiff = maxDuration > minDuration;
+
         if (els.btnJumpNext) {
           els.btnJumpNext.style.display = nextIdx !== -1 ? 'inline-flex' : 'none';
         }
@@ -2048,9 +2127,11 @@
           const isNext = idx === nextIdx;
           const isPast = item.depMin < nowMin;
           const remainMin = item.depMin - nowMin;
+          const isShortest = hasDurationDiff && item.duration === minDuration;
+          const isFastestArr = !isPast && item.arrMin === fastestArrMin;
           return item.transfers === 0
-            ? renderDirectCard(item, { isNext, isPast, remainMin })
-            : renderMultiLegCard(item, { isNext, isPast, remainMin });
+            ? renderDirectCard(item, { isNext, isPast, remainMin, isShortest, isFastestArr })
+            : renderMultiLegCard(item, { isNext, isPast, remainMin, isShortest, isFastestArr });
         }).join('');
 
         const moreHtml = items.length > state.showLimit
@@ -2073,6 +2154,43 @@
             state.showLimit += 10;
             renderResults(items, directCount, transferCount, usedExtendedWait);
           });
+        }
+      }
+
+      // 循環線の右回り・左回りバッジHTMLを生成
+      function renderLoopDirectionBadge(route) {
+        const dir = (route && route.direction) || '';
+        if (dir.includes('右回り')) return '<span class="loop-badge right">↻ 右回り</span>';
+        if (dir.includes('左回り')) return '<span class="loop-badge left">↺ 左回り</span>';
+        return '';
+      }
+
+      // 検索結果に循環線の右回り・左回りが両方含まれる場合、どちらが最短か自動比較バナーを表示
+      function updateLoopCompareBanner(items) {
+        if (!els.loopCompareBanner) return;
+        let minRight = Infinity;
+        let minLeft = Infinity;
+        items.forEach((it) => {
+          if (it.transfers !== 0) return;
+          const dir = (it.legs[0].route && it.legs[0].route.direction) || '';
+          if (dir.includes('右回り')) minRight = Math.min(minRight, it.duration);
+          if (dir.includes('左回り')) minLeft = Math.min(minLeft, it.duration);
+        });
+
+        if (minRight < Infinity && minLeft < Infinity) {
+          if (minLeft < minRight) {
+            els.loopCompareBanner.textContent =
+              `💡 循環線おすすめ：↺ 左回り（最短${minLeft}分）が ↻ 右回り（${minRight}分）より ${minRight - minLeft}分短縮`;
+          } else if (minRight < minLeft) {
+            els.loopCompareBanner.textContent =
+              `💡 循環線おすすめ：↻ 右回り（最短${minRight}分）が ↺ 左回り（${minLeft}分）より ${minLeft - minRight}分短縮`;
+          } else {
+            els.loopCompareBanner.textContent =
+              `💡 循環線比較：右回り・左回りとも所要${minRight}分（発車時刻の近い便が最速）`;
+          }
+          els.loopCompareBanner.classList.add('show');
+        } else {
+          els.loopCompareBanner.classList.remove('show');
         }
       }
 
@@ -2142,6 +2260,9 @@
           : '<span></span>';
         const stateCls = opts.isNext ? 'is-next' : (opts.isPast ? 'is-past' : '');
         const nextBadge = opts.isNext ? `<span class="next-badge">🟢 次の便（${escapeHtml(formatRemainLabel(opts.remainMin))}）</span>` : '';
+        const fastestBadge = opts.isFastestArr ? '<span class="fast-badge">🏁 最速着</span>' : '';
+        const shortestBadge = opts.isShortest ? '<span class="short-badge">⚡ 最短</span>' : '';
+        const loopBadge = renderLoopDirectionBadge(route);
         const accordionHtml = renderStopsAccordion(item.legs[0]);
 
         return `
@@ -2155,6 +2276,8 @@
               </div>
               <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
                 ${nextBadge}
+                ${fastestBadge}
+                ${shortestBadge}
                 <span class="type-badge direct">直通</span>
               </div>
             </div>
@@ -2175,6 +2298,7 @@
 
             <div class="route-row">
               <span class="line-no">${escapeHtml(formatLineNoLabel(route.line_no))}</span>
+              ${loopBadge}
               <span class="route-name">${escapeHtml(route.route_name || '')}</span>
               ${destName ? `<span class="meta-info">（${escapeHtml(destName)} 行き）</span>` : ''}
             </div>
@@ -2205,6 +2329,8 @@
         const cardCls = item.transfers >= 2 ? 'transfer2' : 'transfer';
         const stateCls = opts.isNext ? 'is-next' : (opts.isPast ? 'is-past' : '');
         const nextBadge = opts.isNext ? `<span class="next-badge">🟢 次の便（${escapeHtml(formatRemainLabel(opts.remainMin))}）</span>` : '';
+        const fastestBadge = opts.isFastestArr ? '<span class="fast-badge">🏁 最速着</span>' : '';
+        const shortestBadge = opts.isShortest ? '<span class="short-badge">⚡ 最短</span>' : '';
         const longWaitHtml = item.longWait
           ? '<span class="wait-warn-badge">⏳ 待ち時間長め</span>'
           : '';
@@ -2233,6 +2359,7 @@
                 <div class="route-row" style="margin:0;">
                   <span>${circleNums[idx]}</span>
                   <span class="line-no">${escapeHtml(formatLineNoLabel(leg.route.line_no))}</span>
+                  ${renderLoopDirectionBadge(leg.route)}
                   <span class="route-name">${escapeHtml(leg.route.route_name || '')}</span>
                 </div>
                 ${destName ? `<span class="meta-info">${escapeHtml(destName)} 行き</span>` : ''}
@@ -2290,6 +2417,8 @@
               </div>
               <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
                 ${nextBadge}
+                ${fastestBadge}
+                ${shortestBadge}
                 ${longWaitHtml}
                 <span class="type-badge ${badgeCls}">乗換${item.transfers}回（${escapeHtml(hubNames)}）</span>
               </div>
