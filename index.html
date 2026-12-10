@@ -1,0 +1,2002 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DiaDesk">
+  <link rel="manifest" href="./manifest.json">
+  <title>DiaDesk | バス時刻表・乗り換え案内</title>
+  <style>
+    :root {
+      --bg-app: #f1f5f9;
+      --bg-header: #0f172a;
+      --bg-card: #ffffff;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --accent: #0284c7;
+      --accent-dark: #0369a1;
+      --accent-soft: #e0f2fe;
+      --transfer: #7c3aed;
+      --transfer-soft: #f3e8ff;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --warn-border: #fcd34d;
+      --danger-bg: #fee2e2;
+      --danger-text: #991b1b;
+      --ok-bg: #dcfce7;
+      --ok-text: #166534;
+      --radius: 14px;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      overscroll-behavior-y: none;
+    }
+
+    /* ===== 上部固定バー（運行条件＋タイトル） ===== */
+    .sticky-top {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--bg-header);
+      color: #f8fafc;
+      padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 10px;
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.25);
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-badge {
+      font-size: 11px;
+      font-weight: 700;
+      background: #0284c7;
+      color: #fff;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .status-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.2);
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+
+    .status-pill.offline {
+      background: #f59e0b;
+      color: #0f172a;
+    }
+
+    /* 運行日トグル + オプション */
+    .condition-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .condition-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: #1e293b;
+      border-radius: 10px;
+      padding: 3px;
+      flex-shrink: 0;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .seg-btn.active {
+      background: #38bdf8;
+      color: #0f172a;
+    }
+
+    .seg-btn.active.holiday {
+      background: #fb7185;
+      color: #0f172a;
+    }
+
+    .opt-chip {
+      border: 1.5px solid #475569;
+      background: #1e293b;
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s;
+    }
+
+    .opt-chip.active {
+      background: #f59e0b;
+      border-color: #fbbf24;
+      color: #0f172a;
+    }
+
+    /* 時刻指定行 */
+    .time-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .time-input-wrap {
+      display: flex;
+      align-items: center;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 2px 8px;
+      gap: 4px;
+    }
+
+    .time-input-wrap label {
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+
+    input[type="time"] {
+      border: none;
+      background: transparent;
+      color: #f8fafc;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      padding: 4px 2px;
+      outline: none;
+      color-scheme: dark;
+    }
+
+    .mini-btn {
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .mini-btn.active {
+      background: #38bdf8;
+      border-color: #38bdf8;
+      color: #0f172a;
+    }
+
+    /* ===== メインコンテナ ===== */
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 12px 12px 92px;
+    }
+
+    /* ===== バス停入力パネル ===== */
+    .search-card {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 12px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border-light);
+      margin-bottom: 12px;
+    }
+
+    .stop-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .stop-inputs {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field-wrap {
+      position: relative;
+    }
+
+    .field-label {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      pointer-events: none;
+    }
+
+    .field-label.from {
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+    }
+
+    .field-label.to {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .stop-input {
+      width: 100%;
+      height: 46px;
+      padding: 0 34px 0 54px;
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      background: #f8fafc;
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .stop-input:focus {
+      border-color: var(--accent);
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: #e2e8f0;
+      color: #475569;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .clear-btn.show {
+      display: inline-flex;
+    }
+
+    .swap-btn {
+      width: 46px;
+      height: 76px;
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      color: var(--accent-dark);
+      border-radius: 12px;
+      font-size: 22px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .swap-btn:active {
+      background: var(--accent-soft);
+      transform: scale(0.95);
+    }
+
+    /* オートコンプリート候補リスト */
+    .suggest-list {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      background: #ffffff;
+      border: 1.5px solid var(--accent);
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.18);
+      max-height: 240px;
+      overflow-y: auto;
+      z-index: 40;
+      display: none;
+    }
+
+    .suggest-list.open {
+      display: block;
+    }
+
+    .suggest-item {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border-light);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .suggest-item:last-child {
+      border-bottom: none;
+    }
+
+    .suggest-item:active, .suggest-item:hover {
+      background: var(--accent-soft);
+    }
+
+    .suggest-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .suggest-kana {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .hub-tag {
+      font-size: 10px;
+      font-weight: 700;
+      background: var(--transfer-soft);
+      color: var(--transfer);
+      padding: 2px 6px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    /* 主要バス停クイックチップ */
+    .quick-stops {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 9px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .quick-stops::-webkit-scrollbar {
+      display: none;
+    }
+
+    .quick-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .quick-chip {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .quick-chip:active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .cross-chip {
+      border: 1px solid #d8b4fe;
+      background: var(--transfer-soft);
+      color: var(--transfer);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .cross-chip:active {
+      background: #e9d5ff;
+    }
+
+    /* ===== 検索結果ヘッダー ===== */
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 6px 2px 8px;
+    }
+
+    .result-summary {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .meta-info {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* ===== 結果カード ===== */
+    .result-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .trip-card {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border-light);
+      border-left: 5px solid var(--accent);
+    }
+
+    .trip-card.transfer {
+      border-left-color: var(--transfer);
+    }
+
+    .trip-card.transfer2 {
+      border-left-color: #db2777;
+    }
+
+    .type-badge.transfer2 {
+      background: #fce7f3;
+      color: #9d174d;
+    }
+
+    .wait-warn-badge {
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid var(--warn-border);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .time-main {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dep-time {
+      font-size: 26px;
+      font-weight: 900;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+    }
+
+    .arrow {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .arr-time {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text-sub);
+    }
+
+    .duration-badge {
+      font-size: 12px;
+      font-weight: 700;
+      background: #f1f5f9;
+      color: var(--text-sub);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .type-badge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .type-badge.direct {
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+    }
+
+    .type-badge.transfer {
+      background: var(--transfer-soft);
+      color: var(--transfer);
+    }
+
+    .route-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 6px 0;
+    }
+
+    .line-no {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: #334155;
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .route-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .platform-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 14px;
+      font-weight: 900;
+      background: #fef08a;
+      color: #854d0e;
+      border: 1.5px solid #eab308;
+      padding: 3px 10px;
+      border-radius: 8px;
+    }
+
+    .platform-badge.arrival {
+      background: #f1f5f9;
+      color: #334155;
+      border-color: #cbd5e1;
+      font-size: 12px;
+    }
+
+    .direction-text {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 4px;
+    }
+
+    /* 乗り換え区間ボックス */
+    .leg-box {
+      background: #f8fafc;
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 9px 10px;
+      margin-top: 7px;
+    }
+
+    .leg-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    /* 区間内の始点(発)・終点(着)を明確に表示するタイムライン行 */
+    .leg-endpoints {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin: 7px 0 6px;
+      padding: 7px 9px;
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: 9px;
+    }
+
+    .endpoint-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .ep-time {
+      font-size: 16px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+      min-width: 62px;
+    }
+
+    .ep-tag {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    .ep-tag.dep {
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+    }
+
+    .ep-tag.arr {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .ep-stop {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .card-route-summary {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+    }
+
+    .transfer-divider {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin: 7px 0;
+      padding: 6px 10px;
+      background: var(--transfer-soft);
+      color: var(--transfer);
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    /* 注意・メモ表示 */
+    .note-box {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .card-footer {
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px dashed var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .pdf-mini-link {
+      color: var(--accent-dark);
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .empty-state {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 26px 16px;
+      text-align: center;
+      color: var(--text-sub);
+      border: 1px dashed var(--border);
+    }
+
+    .empty-state strong {
+      display: block;
+      font-size: 16px;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .more-btn {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--accent);
+      background: #ffffff;
+      color: var(--accent-dark);
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    /* ===== フローティング「原紙PDF確認」ボタン ===== */
+    .fab-pdf {
+      position: fixed;
+      right: 14px;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+      z-index: 60;
+      border: none;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 12px 16px;
+      border-radius: 999px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.35);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .fab-pdf:active {
+      transform: scale(0.96);
+    }
+
+    /* ===== 原紙PDFモーダル ===== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.6);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 720px;
+      max-height: 82vh;
+      background: #ffffff;
+      border-radius: 18px 18px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 14px 16px;
+      background: #0f172a;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-head h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .modal-close {
+      border: none;
+      background: #334155;
+      color: #ffffff;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 12px 14px 20px;
+      overflow-y: auto;
+    }
+
+    .pdf-search {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+
+    .pdf-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .pdf-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      background: #f8fafc;
+      text-decoration: none;
+      color: var(--text-main);
+    }
+
+    .pdf-item:active {
+      background: var(--accent-soft);
+    }
+
+    .pdf-label {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .pdf-fname {
+      font-size: 11px;
+      color: var(--text-muted);
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <!-- 上部固定：運行条件コントロール -->
+  <header class="sticky-top">
+    <div class="brand-row">
+      <div class="brand-title">
+        <span>🚌 DiaDesk</span>
+        <span class="brand-badge">窓口検索</span>
+      </div>
+      <span id="networkStatus" class="status-pill">読込中...</span>
+    </div>
+
+    <div class="condition-bar">
+      <div class="condition-row">
+        <div class="seg-group" role="group" aria-label="運行日区分">
+          <button type="button" id="btnWeekday" class="seg-btn active">平日</button>
+          <button type="button" id="btnHoliday" class="seg-btn">土日祝</button>
+        </div>
+
+        <button type="button" id="toggleSchoolHoliday" class="opt-chip" aria-pressed="false">
+          <span>🏫 休校日ダイヤ</span>
+        </button>
+        <button type="button" id="toggleSukawaSuspended" class="opt-chip" aria-pressed="false">
+          <span>♨️ 須川温泉運休中</span>
+        </button>
+      </div>
+
+      <div class="time-row">
+        <div class="time-input-wrap">
+          <label for="searchTime">発時刻</label>
+          <input type="time" id="searchTime">
+        </div>
+        <button type="button" id="btnNowTime" class="mini-btn">現在時刻</button>
+        <button type="button" id="btnAllDay" class="mini-btn" aria-pressed="false">始発から全便</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 乗車・降車バス停検索パネル -->
+    <section class="search-card" aria-label="バス停検索">
+      <div class="stop-grid">
+        <div class="stop-inputs">
+          <div class="field-wrap">
+            <span class="field-label from">乗車</span>
+            <input type="text" id="fromInput" class="stop-input" placeholder="乗車バス停（漢字・かな）" autocomplete="off">
+            <button type="button" id="clearFrom" class="clear-btn" aria-label="乗車バス停をクリア">✕</button>
+            <div id="fromSuggest" class="suggest-list" role="listbox"></div>
+          </div>
+
+          <div class="field-wrap">
+            <span class="field-label to">降車</span>
+            <input type="text" id="toInput" class="stop-input" placeholder="降車バス停（漢字・かな）" autocomplete="off">
+            <button type="button" id="clearTo" class="clear-btn" aria-label="降車バス停をクリア">✕</button>
+            <div id="toSuggest" class="suggest-list" role="listbox"></div>
+          </div>
+        </div>
+
+        <button type="button" id="swapBtn" class="swap-btn" title="乗車と降車を入れ替え" aria-label="乗車と降車を入れ替え">⇅</button>
+      </div>
+
+      <div class="quick-stops" id="quickStops">
+        <span class="quick-label">主要停留所:</span>
+      </div>
+      <div class="quick-stops" id="crossPresets">
+        <span class="quick-label">クロス案内:</span>
+      </div>
+    </section>
+
+    <!-- 検索結果サマリー -->
+    <div class="result-header">
+      <div id="resultSummary" class="result-summary">乗車・降車バス停を選択してください</div>
+      <div id="metaInfo" class="meta-info"></div>
+    </div>
+
+    <!-- 検索結果リスト -->
+    <section id="resultList" class="result-list" aria-live="polite"></section>
+  </main>
+
+  <!-- 画面隅：原紙PDF確認ボタン -->
+  <button type="button" id="openPdfModal" class="fab-pdf">📄 原紙PDF確認</button>
+
+  <!-- 原紙PDF一覧モーダル -->
+  <div id="pdfModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pdfModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="pdfModalTitle">📄 原紙時刻表PDF一覧</h2>
+        <button type="button" id="closePdfModal" class="modal-close" aria-label="閉じる">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="text" id="pdfFilterInput" class="pdf-search" placeholder="路線名・ファイル名で絞り込み...">
+        <div id="pdfList" class="pdf-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // アプリケーション状態管理
+      // ============================================================
+      const state = {
+        data: null,
+        stopMap: new Map(),
+        routeMap: new Map(),
+        calendar: isTodayHoliday() ? 'holiday' : 'weekday',
+        schoolHoliday: false,
+        sukawaSuspended: false,
+        allDay: true,
+        timeMinutes: getNowMinutes(),
+        fromStopId: '',
+        toStopId: '',
+        activeField: 'from',
+        showLimit: 999
+      };
+
+      // 乗り換え待ち時間の許容範囲（分）：通常45分、該当0件時は90分まで自動拡張
+      const MIN_TRANSFER_WAIT = 5;
+      const MAX_TRANSFER_WAIT_NORMAL = 45;
+      const MAX_TRANSFER_WAIT_EXTENDED = 90;
+
+      // 窓口で問い合わせの多いクロス路線ワンタッププリセット
+      const CROSS_PRESETS = [
+        { label: '厳美渓 → 中尊寺', from: 'genbikei', to: 'chusonji' },
+        { label: '千厩BT → 平泉駅前', from: 'senmaya_bt', to: 'hiraizumi_sta' },
+        { label: '気仙沼駅前 → 厳美渓', from: 'kesennuma_sta', to: 'genbikei' },
+        { label: '磐井病院 → 平泉駅前', from: 'iwai_nankou_hosp', to: 'hiraizumi_sta' },
+        { label: '中田団地 → 厳美渓', from: 'nakata_apt', to: 'genbikei' }
+      ];
+
+      // DOM参照
+      const els = {
+        networkStatus: document.getElementById('networkStatus'),
+        btnWeekday: document.getElementById('btnWeekday'),
+        btnHoliday: document.getElementById('btnHoliday'),
+        toggleSchoolHoliday: document.getElementById('toggleSchoolHoliday'),
+        toggleSukawaSuspended: document.getElementById('toggleSukawaSuspended'),
+        searchTime: document.getElementById('searchTime'),
+        btnNowTime: document.getElementById('btnNowTime'),
+        btnAllDay: document.getElementById('btnAllDay'),
+        fromInput: document.getElementById('fromInput'),
+        toInput: document.getElementById('toInput'),
+        clearFrom: document.getElementById('clearFrom'),
+        clearTo: document.getElementById('clearTo'),
+        fromSuggest: document.getElementById('fromSuggest'),
+        toSuggest: document.getElementById('toSuggest'),
+        swapBtn: document.getElementById('swapBtn'),
+        quickStops: document.getElementById('quickStops'),
+        crossPresets: document.getElementById('crossPresets'),
+        resultSummary: document.getElementById('resultSummary'),
+        metaInfo: document.getElementById('metaInfo'),
+        resultList: document.getElementById('resultList'),
+        openPdfModal: document.getElementById('openPdfModal'),
+        pdfModal: document.getElementById('pdfModal'),
+        closePdfModal: document.getElementById('closePdfModal'),
+        pdfFilterInput: document.getElementById('pdfFilterInput'),
+        pdfList: document.getElementById('pdfList')
+      };
+
+      // ============================================================
+      // ユーティリティ関数（XSS対策・時刻変換・文字列正規化）
+      // ============================================================
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function normalizeKana(str) {
+        if (!str) return '';
+        // カタカナをひらがなへ変換し、空白を除去して小文字化
+        return String(str)
+          .trim()
+          .toLowerCase()
+          .replace(/[\u30a1-\u30f6]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60))
+          .replace(/\s+/g, '');
+      }
+
+      function toMinutes(hhmm) {
+        if (!hhmm || !hhmm.includes(':')) return null;
+        const [h, m] = hhmm.split(':').map(Number);
+        if (Number.isNaN(h) || Number.isNaN(m)) return null;
+        return h * 60 + m;
+      }
+
+      function formatMinutesToHHMM(totalMin) {
+        const h = Math.floor(totalMin / 60) % 24;
+        const m = totalMin % 60;
+        return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+      }
+
+      function getNowMinutes() {
+        const now = new Date();
+        return now.getHours() * 60 + now.getMinutes();
+      }
+
+      function isTodayHoliday() {
+        const day = new Date().getDay();
+        return day === 0 || day === 6;
+      }
+
+      function buildPdfUrl(pdfFile) {
+        if (!pdfFile) return '#';
+        const base = (state.data && state.data.meta && state.data.meta.pdf_base_path) || './時刻表/';
+        return base + encodeURIComponent(pdfFile);
+      }
+
+      // ============================================================
+      // 初期化・データ読み込み・Service Worker登録
+      // ============================================================
+      async function init() {
+        registerServiceWorker();
+        updateNetworkBadge();
+        window.addEventListener('online', updateNetworkBadge);
+        window.addEventListener('offline', updateNetworkBadge);
+
+        // 初期時刻・曜日トグル反映
+        els.searchTime.value = formatMinutesToHHMM(state.timeMinutes);
+        syncConditionUI();
+        bindEvents();
+
+        try {
+          const res = await fetch('./data/timetable.json', { cache: 'no-cache' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const json = await res.json();
+          loadTimetableData(json);
+        } catch (err) {
+          els.resultSummary.textContent = '時刻表データの読み込みに失敗しました';
+          els.resultList.innerHTML = `
+            <div class="empty-state">
+              <strong>⚠️ timetable.json を読み込めませんでした</strong>
+              <div>ローカルファイルを直接開いている場合（file://）はブラウザのセキュリティ制限により取得できません。<br>
+              簡易サーバー（例: <code>python -m http.server 8000</code>）経由で開いてください。</div>
+            </div>
+          `;
+        }
+      }
+
+      function loadTimetableData(json) {
+        state.data = json;
+        state.stopMap.clear();
+        state.routeMap.clear();
+
+        (json.stops || []).forEach((s) => state.stopMap.set(s.id, s));
+        (json.routes || []).forEach((r) => state.routeMap.set(r.route_id, r));
+
+        if (json.meta) {
+          els.metaInfo.textContent = `改正: ${json.meta.revision_date || '-'} / v${json.meta.version || '-'}`;
+        }
+
+        renderQuickStops();
+        renderPdfList('');
+
+        // 初期デモ表示：一関駅前 → 平泉駅前をセットしておくと動作確認が即座に可能
+        if (state.stopMap.has('ichinoseki_sta') && state.stopMap.has('hiraizumi_sta')) {
+          selectStop('from', 'ichinoseki_sta', false);
+          selectStop('to', 'hiraizumi_sta', false);
+          runSearch();
+        }
+      }
+
+      function registerServiceWorker() {
+        if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+          navigator.serviceWorker.register('./sw.js').catch(() => {
+            // 登録失敗時もアプリ本体は動作継続
+          });
+        }
+      }
+
+      function updateNetworkBadge() {
+        if (navigator.onLine) {
+          els.networkStatus.textContent = '🟢 オンライン (PWA待機)';
+          els.networkStatus.classList.remove('offline');
+        } else {
+          els.networkStatus.textContent = '⚡ オフライン動作中';
+          els.networkStatus.classList.add('offline');
+        }
+      }
+
+      // ============================================================
+      // イベントバインド
+      // ============================================================
+      function bindEvents() {
+        // 平日 / 土日祝トグル
+        els.btnWeekday.addEventListener('click', () => {
+          state.calendar = 'weekday';
+          state.showLimit = state.allDay ? 999 : 5;
+          syncConditionUI();
+          runSearch();
+        });
+
+        els.btnHoliday.addEventListener('click', () => {
+          state.calendar = 'holiday';
+          state.showLimit = state.allDay ? 999 : 5;
+          syncConditionUI();
+          runSearch();
+        });
+
+        // 休校日ダイヤ
+        els.toggleSchoolHoliday.addEventListener('click', () => {
+          state.schoolHoliday = !state.schoolHoliday;
+          state.showLimit = state.allDay ? 999 : 5;
+          syncConditionUI();
+          runSearch();
+        });
+
+        // 須川温泉運休中
+        els.toggleSukawaSuspended.addEventListener('click', () => {
+          state.sukawaSuspended = !state.sukawaSuspended;
+          state.showLimit = state.allDay ? 999 : 5;
+          syncConditionUI();
+          runSearch();
+        });
+
+        // 時刻入力
+        els.searchTime.addEventListener('change', () => {
+          const min = toMinutes(els.searchTime.value);
+          if (min !== null) {
+            state.timeMinutes = min;
+            state.allDay = false;
+            state.showLimit = 5;
+            syncConditionUI();
+            runSearch();
+          }
+        });
+
+        // 現在時刻ボタン
+        els.btnNowTime.addEventListener('click', () => {
+          state.timeMinutes = getNowMinutes();
+          state.allDay = false;
+          state.showLimit = 5;
+          els.searchTime.value = formatMinutesToHHMM(state.timeMinutes);
+          syncConditionUI();
+          runSearch();
+        });
+
+        // 始発から全便ボタン
+        els.btnAllDay.addEventListener('click', () => {
+          state.allDay = !state.allDay;
+          state.showLimit = state.allDay ? 999 : 5;
+          syncConditionUI();
+          runSearch();
+        });
+
+        // 乗車・降車インクリメンタルサーチ
+        setupStopAutocomplete('from', els.fromInput, els.fromSuggest, els.clearFrom);
+        setupStopAutocomplete('to', els.toInput, els.toSuggest, els.clearTo);
+
+        // 逆方向ボタン（⇅）
+        els.swapBtn.addEventListener('click', () => {
+          const prevFromId = state.fromStopId;
+          const prevToId = state.toStopId;
+          const prevFromVal = els.fromInput.value;
+          const prevToVal = els.toInput.value;
+
+          state.fromStopId = prevToId;
+          state.toStopId = prevFromId;
+          els.fromInput.value = prevToVal;
+          els.toInput.value = prevFromVal;
+          els.clearFrom.classList.toggle('show', Boolean(els.fromInput.value));
+          els.clearTo.classList.toggle('show', Boolean(els.toInput.value));
+          state.showLimit = state.allDay ? 999 : 5;
+          runSearch();
+        });
+
+        // 候補リスト外タップで閉じる
+        document.addEventListener('click', (e) => {
+          if (!e.target.closest('.field-wrap')) {
+            els.fromSuggest.classList.remove('open');
+            els.toSuggest.classList.remove('open');
+          }
+        });
+
+        // 原紙PDFモーダル
+        els.openPdfModal.addEventListener('click', () => {
+          els.pdfModal.classList.add('open');
+          els.pdfFilterInput.focus();
+        });
+
+        els.closePdfModal.addEventListener('click', () => {
+          els.pdfModal.classList.remove('open');
+        });
+
+        els.pdfModal.addEventListener('click', (e) => {
+          if (e.target === els.pdfModal) els.pdfModal.classList.remove('open');
+        });
+
+        els.pdfFilterInput.addEventListener('input', () => {
+          renderPdfList(els.pdfFilterInput.value);
+        });
+      }
+
+      function syncConditionUI() {
+        els.btnWeekday.classList.toggle('active', state.calendar === 'weekday');
+        els.btnHoliday.classList.toggle('active', state.calendar === 'holiday');
+        els.btnHoliday.classList.toggle('holiday', state.calendar === 'holiday');
+
+        els.toggleSchoolHoliday.classList.toggle('active', state.schoolHoliday);
+        els.toggleSchoolHoliday.setAttribute('aria-pressed', String(state.schoolHoliday));
+
+        els.toggleSukawaSuspended.classList.toggle('active', state.sukawaSuspended);
+        els.toggleSukawaSuspended.setAttribute('aria-pressed', String(state.sukawaSuspended));
+
+        els.btnAllDay.classList.toggle('active', state.allDay);
+        els.btnAllDay.setAttribute('aria-pressed', String(state.allDay));
+      }
+
+      // ============================================================
+      // インクリメンタルサーチ（バス停候補）
+      // ============================================================
+      function setupStopAutocomplete(field, inputEl, listEl, clearBtn) {
+        const showMatches = () => {
+          state.activeField = field;
+          const q = normalizeKana(inputEl.value);
+          clearBtn.classList.toggle('show', Boolean(inputEl.value));
+
+          if (!state.data) return;
+          const stops = state.data.stops || [];
+          const matches = stops.filter((s) => {
+            if (!q) return true;
+            return (
+              normalizeKana(s.name).includes(q) ||
+              normalizeKana(s.kana).includes(q)
+            );
+          });
+
+          if (matches.length === 0) {
+            listEl.innerHTML = '<div class="suggest-item"><span class="suggest-kana">該当するバス停がありません</span></div>';
+          } else {
+            const MAX_SUGGEST = 30;
+            const visibleMatches = matches.slice(0, MAX_SUGGEST);
+            const itemsHtml = visibleMatches.map((s) => `
+              <div class="suggest-item" role="option" data-stop-id="${escapeHtml(s.id)}">
+                <div>
+                  <div class="suggest-name">${escapeHtml(s.name)}</div>
+                  <div class="suggest-kana">${escapeHtml(s.kana)}</div>
+                </div>
+                ${s.is_hub ? '<span class="hub-tag">乗換拠点</span>' : ''}
+              </div>
+            `).join('');
+            const moreHint = matches.length > MAX_SUGGEST
+              ? `<div class="suggest-item"><span class="suggest-kana">ほか ${matches.length - MAX_SUGGEST} 件（文字を追加して絞り込んでください）</span></div>`
+              : '';
+            listEl.innerHTML = itemsHtml + moreHint;
+          }
+
+          listEl.classList.add('open');
+        };
+
+        inputEl.addEventListener('focus', showMatches);
+        inputEl.addEventListener('input', () => {
+          if (field === 'from') state.fromStopId = '';
+          else state.toStopId = '';
+          showMatches();
+        });
+
+        listEl.addEventListener('click', (e) => {
+          const item = e.target.closest('.suggest-item[data-stop-id]');
+          if (!item) return;
+          selectStop(field, item.dataset.stopId, true);
+          listEl.classList.remove('open');
+        });
+
+        clearBtn.addEventListener('click', () => {
+          inputEl.value = '';
+          clearBtn.classList.remove('show');
+          if (field === 'from') state.fromStopId = '';
+          else state.toStopId = '';
+          inputEl.focus();
+          showMatches();
+          runSearch();
+        });
+      }
+
+      function selectStop(field, stopId, triggerSearch) {
+        const stop = state.stopMap.get(stopId);
+        if (!stop) return;
+        if (field === 'from') {
+          state.fromStopId = stopId;
+          els.fromInput.value = stop.name;
+          els.clearFrom.classList.add('show');
+        } else {
+          state.toStopId = stopId;
+          els.toInput.value = stop.name;
+          els.clearTo.classList.add('show');
+        }
+        state.showLimit = state.allDay ? 999 : 5;
+        if (triggerSearch) runSearch();
+      }
+
+      function renderQuickStops() {
+        if (!state.data) return;
+        // ハブ拠点および代表的な停留所をクイックチップ表示
+        const preferred = (state.data.stops || []).filter((s) =>
+          s.is_hub || ['chusonji', 'sukawa_onsen'].includes(s.id)
+        );
+        const chipsHtml = preferred.map((s) =>
+          `<button type="button" class="quick-chip" data-stop-id="${escapeHtml(s.id)}">${escapeHtml(s.name)}</button>`
+        ).join('');
+        els.quickStops.innerHTML = '<span class="quick-label">主要停留所:</span>' + chipsHtml;
+
+        els.quickStops.querySelectorAll('.quick-chip').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.stopId;
+            // 未入力欄を優先し、両方埋まっていれば最後にフォーカスした欄へセット
+            let target = state.activeField;
+            if (!state.fromStopId) target = 'from';
+            else if (!state.toStopId) target = 'to';
+            selectStop(target, id, true);
+          });
+        });
+
+        // クロス路線ワンタッププリセット描画
+        const validPresets = CROSS_PRESETS.filter(
+          (p) => state.stopMap.has(p.from) && state.stopMap.has(p.to)
+        );
+        if (validPresets.length > 0) {
+          const presetHtml = validPresets.map((p, idx) =>
+            `<button type="button" class="cross-chip" data-preset-idx="${idx}">${escapeHtml(p.label)}</button>`
+          ).join('');
+          els.crossPresets.innerHTML = '<span class="quick-label">クロス案内:</span>' + presetHtml;
+          els.crossPresets.querySelectorAll('.cross-chip').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const preset = validPresets[Number(btn.dataset.presetIdx)];
+              if (!preset) return;
+              selectStop('from', preset.from, false);
+              selectStop('to', preset.to, true);
+            });
+          });
+        }
+      }
+
+      // ============================================================
+      // 運行条件フィルタリング
+      // ============================================================
+      function isTripActive(trip) {
+        // 1. 平日 / 土日祝のカレンダー判定
+        if (trip.calendar && trip.calendar !== 'all' && trip.calendar !== state.calendar) {
+          return false;
+        }
+
+        const flags = Array.isArray(trip.exclude_flags) ? trip.exclude_flags : [];
+
+        // 2. ●印（土日祝運休）
+        if (state.calendar === 'holiday' && flags.includes('no_holiday')) {
+          return false;
+        }
+
+        // 3. 休校日運休
+        if (state.schoolHoliday && flags.includes('no_school_holiday')) {
+          return false;
+        }
+
+        // 4. 須川温泉運休フラグの相互排他制御
+        //    - 通常時: sukawa_alternative（★印代替便）を除外
+        //    - 運休時: sukawa_suspended（▲印須川行き）を除外し、★印代替便を有効化
+        if (state.sukawaSuspended) {
+          if (flags.includes('sukawa_suspended')) return false;
+        } else {
+          if (flags.includes('sukawa_alternative')) return false;
+        }
+
+        return true;
+      }
+
+      // ============================================================
+      // クロス路線対応検索エンジン（ラウンド制：0回直通 → 1回乗換 → 2回乗換）
+      // 待ち時間 45分→90分自動拡張 ＋ パレート最適フィルタ搭載
+      // ============================================================
+      function runSearch() {
+        if (!state.data) return;
+
+        if (!state.fromStopId || !state.toStopId) {
+          els.resultSummary.textContent = '乗車・降車バス停を選択してください';
+          els.resultList.innerHTML = `
+            <div class="empty-state">
+              <strong>🚌 3秒スピード検索</strong>
+              <div>乗車・降車バス停を漢字またはひらがな（「げんび」「やまのめ」等）で入力してください。</div>
+            </div>
+          `;
+          return;
+        }
+
+        if (state.fromStopId === state.toStopId) {
+          els.resultSummary.textContent = '乗車と降車に同じバス停が選ばれています';
+          els.resultList.innerHTML = `
+            <div class="empty-state">
+              <strong>別の降車バス停を選択してください</strong>
+              <div>同じバス停間は検索できません。</div>
+            </div>
+          `;
+          return;
+        }
+
+        const activeTrips = (state.data.trips || []).filter(isTripActive);
+        const minDep = state.allDay ? 0 : state.timeMinutes;
+
+        // Round 0: 直通便（0回乗換）
+        const directResults = findDirectTrips(activeTrips, state.fromStopId, state.toStopId, minDep);
+
+        // Round 1 & Round 2: まず通常待ち時間（5〜45分）で探索
+        let usedExtendedWait = false;
+        let transfer1 = findTransferTrips1(activeTrips, state.fromStopId, state.toStopId, minDep, MAX_TRANSFER_WAIT_NORMAL);
+        let transfer2 = [];
+
+        // 直通も1回乗換もない場合は2回乗換（3路線またぎ）を探索
+        if (directResults.length === 0 && transfer1.length === 0) {
+          transfer2 = findTransferTrips2(activeTrips, state.fromStopId, state.toStopId, minDep, MAX_TRANSFER_WAIT_NORMAL);
+        }
+
+        // 合計0件の場合のみ、待ち時間上限を90分へ自動拡張して再探索（本数の少ない郊外路線対策）
+        if (directResults.length === 0 && transfer1.length === 0 && transfer2.length === 0) {
+          usedExtendedWait = true;
+          transfer1 = findTransferTrips1(activeTrips, state.fromStopId, state.toStopId, minDep, MAX_TRANSFER_WAIT_EXTENDED);
+          if (transfer1.length === 0) {
+            transfer2 = findTransferTrips2(activeTrips, state.fromStopId, state.toStopId, minDep, MAX_TRANSFER_WAIT_EXTENDED);
+          }
+        }
+
+        // 直通便がある場合は「直通の最速到着より早く着く1回乗換」のみ採用
+        let chosenTransfers = [];
+        if (directResults.length === 0) {
+          chosenTransfers = transfer1.length > 0 ? transfer1 : transfer2;
+        } else {
+          const earliestDirectArr = Math.min(...directResults.map((r) => r.arrMin));
+          chosenTransfers = transfer1.filter((t) => t.arrMin < earliestDirectArr);
+        }
+
+        // パレート最適フィルタで冗長な乗換候補を整理し、発車時刻昇順で結合
+        const filteredTransfers = filterParetoOptimal(chosenTransfers);
+        const combined = [...directResults, ...filteredTransfers].sort((a, b) => {
+          if (a.depMin !== b.depMin) return a.depMin - b.depMin;
+          if (a.transfers !== b.transfers) return a.transfers - b.transfers;
+          return a.arrMin - b.arrMin;
+        });
+
+        renderResults(combined, directResults.length, filteredTransfers.length, usedExtendedWait);
+      }
+
+      function findDirectTrips(trips, fromId, toId, minDep) {
+        const list = [];
+        for (const trip of trips) {
+          const st = trip.stop_times || [];
+          const fromIdx = st.findIndex((x) => x.stop_id === fromId);
+          if (fromIdx === -1) continue;
+          const toIdx = st.findIndex((x, i) => i > fromIdx && x.stop_id === toId);
+          if (toIdx === -1) continue;
+
+          const fromRec = st[fromIdx];
+          const toRec = st[toIdx];
+          const depMin = toMinutes(fromRec.departure || fromRec.arrival);
+          const arrMin = toMinutes(toRec.arrival || toRec.departure);
+          if (depMin === null || arrMin === null || depMin < minDep) continue;
+
+          list.push({
+            type: 'direct',
+            transfers: 0,
+            depMin,
+            arrMin,
+            duration: arrMin - depMin,
+            legs: [
+              {
+                trip,
+                route: state.routeMap.get(trip.route_id) || {},
+                fromRec,
+                toRec
+              }
+            ],
+            hubs: [],
+            waits: []
+          });
+        }
+        return list;
+      }
+
+      // 同一系統での無意味な乗り継ぎを防止する判定
+      function isRedundantLegPair(legA, legB) {
+        if (legA.trip.trip_id === legB.trip.trip_id) return true;
+        if (
+          legA.route.route_name &&
+          legA.route.route_name === legB.route.route_name &&
+          legA.route.line_no === legB.route.line_no
+        ) {
+          return true;
+        }
+        return false;
+      }
+
+      // Round 1: 1回乗換（2路線またぎ）
+      function findTransferTrips1(trips, fromId, toId, minDep, maxWait) {
+        const hubs = (state.data.stops || []).filter(
+          (s) => s.is_hub && s.id !== fromId && s.id !== toId
+        );
+        const results = [];
+        const dedupeKey = new Set();
+
+        for (const hub of hubs) {
+          const firstLegs = findDirectTrips(trips, fromId, hub.id, minDep);
+          if (firstLegs.length === 0) continue;
+
+          for (const first of firstLegs) {
+            const minConn = first.arrMin + MIN_TRANSFER_WAIT;
+            const maxConn = first.arrMin + maxWait;
+
+            const secondLegs = findDirectTrips(trips, hub.id, toId, minConn).filter(
+              (sec) => sec.depMin <= maxConn && !isRedundantLegPair(first.legs[0], sec.legs[0])
+            );
+
+            secondLegs.sort((a, b) => a.arrMin - b.arrMin);
+            if (secondLegs.length === 0) continue;
+
+            const bestSec = secondLegs[0];
+            const key = `${first.legs[0].trip.trip_id}_${hub.id}_${bestSec.legs[0].trip.trip_id}`;
+            if (dedupeKey.has(key)) continue;
+            dedupeKey.add(key);
+
+            const wait1 = bestSec.depMin - first.arrMin;
+            results.push({
+              type: 'transfer',
+              transfers: 1,
+              depMin: first.depMin,
+              arrMin: bestSec.arrMin,
+              duration: bestSec.arrMin - first.depMin,
+              legs: [first.legs[0], bestSec.legs[0]],
+              hubs: [hub],
+              waits: [wait1],
+              longWait: wait1 > MAX_TRANSFER_WAIT_NORMAL
+            });
+          }
+        }
+        return results;
+      }
+
+      // Round 2: 2回乗換（3路線またぎ：from -> hub1 -> hub2 -> to）
+      function findTransferTrips2(trips, fromId, toId, minDep, maxWait) {
+        const hubs = (state.data.stops || []).filter(
+          (s) => s.is_hub && s.id !== fromId && s.id !== toId
+        );
+        const results = [];
+        const dedupeKey = new Set();
+
+        // 各ハブから目的地への直通便を事前キャッシュ（高速化）
+        const toDestByHub = new Map();
+        for (const h2 of hubs) {
+          const leg3List = findDirectTrips(trips, h2.id, toId, minDep);
+          if (leg3List.length > 0) toDestByHub.set(h2.id, leg3List);
+        }
+        if (toDestByHub.size === 0) return [];
+
+        for (const h1 of hubs) {
+          const leg1List = findDirectTrips(trips, fromId, h1.id, minDep);
+          if (leg1List.length === 0) continue;
+
+          for (const [h2Id, leg3All] of toDestByHub.entries()) {
+            if (h2Id === h1.id) continue;
+            const h2 = state.stopMap.get(h2Id);
+            const leg2All = findDirectTrips(trips, h1.id, h2Id, minDep);
+            if (leg2All.length === 0) continue;
+
+            for (const l1 of leg1List) {
+              const l2Candidates = leg2All.filter(
+                (l2) =>
+                  l2.depMin >= l1.arrMin + MIN_TRANSFER_WAIT &&
+                  l2.depMin <= l1.arrMin + maxWait &&
+                  !isRedundantLegPair(l1.legs[0], l2.legs[0])
+              );
+              if (l2Candidates.length === 0) continue;
+              l2Candidates.sort((a, b) => a.arrMin - b.arrMin);
+              const bestL2 = l2Candidates[0];
+
+              const l3Candidates = leg3All.filter(
+                (l3) =>
+                  l3.depMin >= bestL2.arrMin + MIN_TRANSFER_WAIT &&
+                  l3.depMin <= bestL2.arrMin + maxWait &&
+                  !isRedundantLegPair(bestL2.legs[0], l3.legs[0]) &&
+                  l3.legs[0].trip.trip_id !== l1.legs[0].trip.trip_id
+              );
+              if (l3Candidates.length === 0) continue;
+              l3Candidates.sort((a, b) => a.arrMin - b.arrMin);
+              const bestL3 = l3Candidates[0];
+
+              const key = `${l1.legs[0].trip.trip_id}_${h1.id}_${bestL2.legs[0].trip.trip_id}_${h2Id}_${bestL3.legs[0].trip.trip_id}`;
+              if (dedupeKey.has(key)) continue;
+              dedupeKey.add(key);
+
+              const w1 = bestL2.depMin - l1.arrMin;
+              const w2 = bestL3.depMin - bestL2.arrMin;
+              results.push({
+                type: 'transfer',
+                transfers: 2,
+                depMin: l1.depMin,
+                arrMin: bestL3.arrMin,
+                duration: bestL3.arrMin - l1.depMin,
+                legs: [l1.legs[0], bestL2.legs[0], bestL3.legs[0]],
+                hubs: [h1, h2],
+                waits: [w1, w2],
+                longWait: Math.max(w1, w2) > MAX_TRANSFER_WAIT_NORMAL
+              });
+            }
+          }
+        }
+        return results;
+      }
+
+      // パレート最適フィルタ：同じ発車時刻またはより遅く出て、より早く着き乗換も少ないルートに劣る候補を除外
+      function filterParetoOptimal(candidates) {
+        if (candidates.length <= 1) return candidates;
+        return candidates.filter((c, i) => {
+          return !candidates.some((other, j) => {
+            if (i === j) return false;
+            const notEarlierDep = other.depMin >= c.depMin;
+            const notLaterArr = other.arrMin <= c.arrMin;
+            const notMoreTransfers = other.transfers <= c.transfers;
+            const strictlyBetter =
+              other.depMin > c.depMin ||
+              other.arrMin < c.arrMin ||
+              other.transfers < c.transfers;
+            return notEarlierDep && notLaterArr && notMoreTransfers && strictlyBetter;
+          });
+        });
+      }
+
+      // ============================================================
+      // 検索結果レンダリング
+      // ============================================================
+      function renderResults(items, directCount, transferCount, usedExtendedWait) {
+        const fromName = (state.stopMap.get(state.fromStopId) || {}).name || '';
+        const toName = (state.stopMap.get(state.toStopId) || {}).name || '';
+        const timeLabel = state.allDay ? '始発から全便' : `${formatMinutesToHHMM(state.timeMinutes)}以降`;
+        const extNote = usedExtendedWait ? ' ※待ち90分まで自動拡張' : '';
+
+        els.resultSummary.textContent =
+          `${fromName} → ${toName}（${timeLabel}：直通${directCount}件 / 乗換${transferCount}件${extNote}）`;
+
+        if (items.length === 0) {
+          els.resultList.innerHTML = `
+            <div class="empty-state">
+              <strong>該当する便が見つかりませんでした</strong>
+              <div>運行条件（平日/土日祝・休校日・須川運休）や検索時刻を見直すか、「始発から全便」をお試しください。</div>
+            </div>
+          `;
+          return;
+        }
+
+        const visible = items.slice(0, state.showLimit);
+        const cardsHtml = visible.map((item) =>
+          item.transfers === 0 ? renderDirectCard(item) : renderMultiLegCard(item)
+        ).join('');
+
+        const moreHtml = items.length > state.showLimit
+          ? `<button type="button" id="btnShowMore" class="more-btn">さらに表示（残り ${items.length - state.showLimit} 件）</button>`
+          : '';
+
+        els.resultList.innerHTML = cardsHtml + moreHtml;
+
+        const btnMore = document.getElementById('btnShowMore');
+        if (btnMore) {
+          btnMore.addEventListener('click', () => {
+            state.showLimit += 10;
+            renderResults(items, directCount, transferCount, usedExtendedWait);
+          });
+        }
+      }
+
+      // 便の終着停留所名（「○○行き」）を取得するヘルパー
+      function getTripDestinationName(trip) {
+        const st = trip && trip.stop_times;
+        if (!st || st.length === 0) return '';
+        const lastStop = state.stopMap.get(st[st.length - 1].stop_id);
+        return lastStop ? lastStop.name : '';
+      }
+
+      function getStopNameById(stopId) {
+        const s = state.stopMap.get(stopId);
+        return s ? s.name : stopId || '';
+      }
+
+      // 系統番号ラベルの整形（のりば番号との誤認を防ぐため「系統」を明記）
+      function formatLineNoLabel(lineNo) {
+        if (!lineNo || lineNo === '-') return '系統 -';
+        if (/^\d+$/.test(lineNo)) return `系統 ${lineNo}`;
+        return lineNo;
+      }
+
+      function renderDirectCard(item) {
+        const { trip, route, fromRec, toRec } = item.legs[0];
+        const dep = fromRec.departure || fromRec.arrival;
+        const arr = toRec.arrival || toRec.departure;
+        const fromStopName = getStopNameById(fromRec.stop_id);
+        const toStopName = getStopNameById(toRec.stop_id);
+        const destName = getTripDestinationName(trip);
+        const platform = fromRec.platform ? `<span class="platform-badge">🚏 ${escapeHtml(fromRec.platform)}</span>` : '';
+        const noteHtml = trip.note ? `<div class="note-box"><span>⚠️</span><span>${escapeHtml(trip.note)}</span></div>` : '';
+        const pdfLink = route.pdf_file
+          ? `<a class="pdf-mini-link" href="${escapeHtml(buildPdfUrl(route.pdf_file))}" target="_blank" rel="noopener">📄 原紙PDF (${escapeHtml(route.pdf_file)})</a>`
+          : '<span></span>';
+
+        return `
+          <article class="trip-card">
+            <div class="card-top">
+              <div class="time-main">
+                <span class="dep-time">${escapeHtml(dep)}</span>
+                <span class="arrow">→</span>
+                <span class="arr-time">${escapeHtml(arr)}</span>
+                <span class="duration-badge">${item.duration}分</span>
+              </div>
+              <span class="type-badge direct">直通</span>
+            </div>
+
+            <div class="leg-endpoints">
+              <div class="endpoint-row">
+                <span class="ep-time">${escapeHtml(dep)}発</span>
+                <span class="ep-tag dep">乗車</span>
+                <span class="ep-stop">${escapeHtml(fromStopName)}</span>
+                ${platform}
+              </div>
+              <div class="endpoint-row">
+                <span class="ep-time">${escapeHtml(arr)}着</span>
+                <span class="ep-tag arr">降車</span>
+                <span class="ep-stop">${escapeHtml(toStopName)}</span>
+              </div>
+            </div>
+
+            <div class="route-row">
+              <span class="line-no">${escapeHtml(formatLineNoLabel(route.line_no))}</span>
+              <span class="route-name">${escapeHtml(route.route_name || '')}</span>
+              ${destName ? `<span class="meta-info">（${escapeHtml(destName)} 行き）</span>` : ''}
+            </div>
+
+            ${noteHtml}
+
+            <div class="card-footer">
+              <span class="meta-info">便ID: ${escapeHtml(trip.trip_id)}</span>
+              ${pdfLink}
+            </div>
+          </article>
+        `;
+      }
+
+      // 1回乗換（2路線）・2回乗換（3路線）共通レンダラー
+      function renderMultiLegCard(item) {
+        const firstLeg = item.legs[0];
+        const lastLeg = item.legs[item.legs.length - 1];
+        const totalDep = firstLeg.fromRec.departure || firstLeg.fromRec.arrival;
+        const totalArr = lastLeg.toRec.arrival || lastLeg.toRec.departure;
+        const originName = getStopNameById(firstLeg.fromRec.stop_id);
+        const finalName = getStopNameById(lastLeg.toRec.stop_id);
+        const circleNums = ['①', '②', '③'];
+
+        const hubNames = item.hubs.map((h) => h.name).join('・');
+        const badgeCls = item.transfers >= 2 ? 'transfer2' : 'transfer';
+        const cardCls = item.transfers >= 2 ? 'transfer2' : 'transfer';
+        const longWaitHtml = item.longWait
+          ? '<span class="wait-warn-badge">⏳ 待ち時間長め</span>'
+          : '';
+
+        let timelineHtml = '';
+        const pdfLinks = [];
+        const notes = [];
+
+        item.legs.forEach((leg, idx) => {
+          const dep = leg.fromRec.departure || leg.fromRec.arrival;
+          const arr = leg.toRec.arrival || leg.toRec.departure;
+          const legFromName = getStopNameById(leg.fromRec.stop_id);
+          const legToName = getStopNameById(leg.toRec.stop_id);
+          const destName = getTripDestinationName(leg.trip);
+
+          const pFrom = leg.fromRec.platform
+            ? `<span class="platform-badge">🚏 ${escapeHtml(leg.fromRec.platform)}</span>`
+            : '';
+          const pTo = (idx < item.legs.length - 1 && leg.toRec.platform)
+            ? `<span class="platform-badge arrival">降車: ${escapeHtml(leg.toRec.platform)}</span>`
+            : '';
+
+          timelineHtml += `
+            <div class="leg-box">
+              <div class="leg-head">
+                <div class="route-row" style="margin:0;">
+                  <span>${circleNums[idx]}</span>
+                  <span class="line-no">${escapeHtml(formatLineNoLabel(leg.route.line_no))}</span>
+                  <span class="route-name">${escapeHtml(leg.route.route_name || '')}</span>
+                </div>
+                ${destName ? `<span class="meta-info">${escapeHtml(destName)} 行き</span>` : ''}
+              </div>
+              <div class="leg-endpoints">
+                <div class="endpoint-row">
+                  <span class="ep-time">${escapeHtml(dep)}発</span>
+                  <span class="ep-tag dep">${idx === 0 ? '乗車' : '乗換'}</span>
+                  <span class="ep-stop">${escapeHtml(legFromName)}</span>
+                  ${pFrom}
+                </div>
+                <div class="endpoint-row">
+                  <span class="ep-time">${escapeHtml(arr)}着</span>
+                  <span class="ep-tag arr">降車</span>
+                  <span class="ep-stop">${escapeHtml(legToName)}</span>
+                  ${pTo}
+                </div>
+              </div>
+            </div>
+          `;
+
+          if (idx < item.hubs.length) {
+            const hub = item.hubs[idx];
+            const wait = item.waits[idx];
+            const waitLabel = wait > MAX_TRANSFER_WAIT_NORMAL ? `待ち ${wait}分（長め）` : `待ち時間 ${wait}分`;
+            timelineHtml += `
+              <div class="transfer-divider">
+                <span>🔄 ${escapeHtml(hub.name)} で乗り換え</span>
+                <span>${escapeHtml(waitLabel)}</span>
+              </div>
+            `;
+          }
+
+          if (leg.trip.note) notes.push(`${circleNums[idx]} ${leg.trip.note}`);
+          if (leg.route.pdf_file) {
+            pdfLinks.push(
+              `<a class="pdf-mini-link" href="${escapeHtml(buildPdfUrl(leg.route.pdf_file))}" target="_blank" rel="noopener">📄 ${circleNums[idx]}原紙PDF</a>`
+            );
+          }
+        });
+
+        const noteHtml = notes.length
+          ? `<div class="note-box"><span>⚠️</span><span>${escapeHtml(notes.join(' ／ '))}</span></div>`
+          : '';
+
+        return `
+          <article class="trip-card ${cardCls}">
+            <div class="card-top">
+              <div class="time-main">
+                <span class="dep-time">${escapeHtml(totalDep)}</span>
+                <span class="arrow">→</span>
+                <span class="arr-time">${escapeHtml(totalArr)}</span>
+                <span class="duration-badge">${item.duration}分</span>
+              </div>
+              <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+                ${longWaitHtml}
+                <span class="type-badge ${badgeCls}">乗換${item.transfers}回（${escapeHtml(hubNames)}）</span>
+              </div>
+            </div>
+            <div class="card-route-summary">${escapeHtml(originName)} ${escapeHtml(totalDep)}発 → ${escapeHtml(finalName)} ${escapeHtml(totalArr)}着</div>
+
+            ${timelineHtml}
+            ${noteHtml}
+
+            <div class="card-footer">
+              ${pdfLinks.join(' ')}
+            </div>
+          </article>
+        `;
+      }
+
+      // ============================================================
+      // 原紙PDF一覧モーダル
+      // ============================================================
+      function renderPdfList(query) {
+        if (!state.data || !state.data.meta) return;
+        const q = normalizeKana(query);
+        const files = state.data.meta.pdf_files || [];
+        const filtered = files.filter((f) => {
+          if (!q) return true;
+          return normalizeKana(f.label).includes(q) || normalizeKana(f.file).includes(q);
+        });
+
+        if (filtered.length === 0) {
+          els.pdfList.innerHTML = '<div class="empty-state">一致するPDFファイルがありません</div>';
+          return;
+        }
+
+        els.pdfList.innerHTML = filtered.map((f) => `
+          <a class="pdf-item" href="${escapeHtml(buildPdfUrl(f.file))}" target="_blank" rel="noopener">
+            <div>
+              <div class="pdf-label">${escapeHtml(f.label)}</div>
+              <div class="pdf-fname">${escapeHtml(f.file)}</div>
+            </div>
+            <span>開く ↗</span>
+          </a>
+        `).join('');
+      }
+
+      // 起動
+      init();
+    })();
+  </script>
+</body>
+</html>
