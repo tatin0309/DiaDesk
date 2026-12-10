@@ -501,6 +501,109 @@
       border-left-color: #db2777;
     }
 
+    .trip-card.is-next {
+      border-color: #16a34a;
+      border-left-width: 6px;
+      background: #f0fdf4;
+      box-shadow: 0 4px 14px rgba(22, 163, 74, 0.18);
+    }
+
+    .trip-card.is-past {
+      opacity: 0.72;
+    }
+
+    .next-badge {
+      font-size: 11px;
+      font-weight: 800;
+      background: #16a34a;
+      color: #ffffff;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .jump-next-btn {
+      border: 1px solid #16a34a;
+      background: #dcfce7;
+      color: #166534;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* 途中停車アコーディオン */
+    .stops-accordion {
+      margin-top: 6px;
+      border-top: 1px dashed var(--border-light);
+      padding-top: 5px;
+    }
+
+    .stops-accordion summary {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-dark);
+      cursor: pointer;
+      list-style: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      user-select: none;
+    }
+
+    .stops-accordion summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .stops-timeline {
+      margin: 6px 0 2px;
+      padding: 6px 8px;
+      background: #f8fafc;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .st-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .st-row.edge {
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .st-time {
+      font-variant-numeric: tabular-nums;
+      min-width: 42px;
+      font-weight: 700;
+    }
+
+    .holiday-banner {
+      margin-top: 6px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: #be123c;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .holiday-banner.show {
+      display: flex;
+    }
+
     .type-badge.transfer2 {
       background: #fce7f3;
       color: #9d174d;
@@ -1054,6 +1157,7 @@
         <button type="button" id="btnNowTime" class="mini-btn">現在時刻</button>
         <button type="button" id="btnAllDay" class="mini-btn" aria-pressed="false">始発から全便</button>
       </div>
+      <div id="holidayBanner" class="holiday-banner" role="status"></div>
     </div>
   </header>
 
@@ -1091,7 +1195,10 @@
     <!-- 検索結果サマリー -->
     <div class="result-header">
       <div id="resultSummary" class="result-summary">乗車・降車バス停を選択してください</div>
-      <div id="metaInfo" class="meta-info"></div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button type="button" id="btnJumpNext" class="jump-next-btn" style="display:none;">⬇ 次の便へ</button>
+        <div id="metaInfo" class="meta-info"></div>
+      </div>
     </div>
 
     <!-- 検索結果リスト -->
@@ -1171,6 +1278,8 @@
         quickStops: document.getElementById('quickStops'),
         crossPresets: document.getElementById('crossPresets'),
         resultSummary: document.getElementById('resultSummary'),
+        btnJumpNext: document.getElementById('btnJumpNext'),
+        holidayBanner: document.getElementById('holidayBanner'),
         metaInfo: document.getElementById('metaInfo'),
         resultList: document.getElementById('resultList'),
         openPdfModal: document.getElementById('openPdfModal'),
@@ -1221,9 +1330,48 @@
         return now.getHours() * 60 + now.getMinutes();
       }
 
+      // 日本の祝日データ（2026〜2028年：振替休日・国民の休日含む）
+      const JP_HOLIDAYS = {
+        // 2026年
+        '2026-01-01': '元日', '2026-01-12': '成人の日', '2026-02-11': '建国記念の日',
+        '2026-02-23': '天皇誕生日', '2026-03-20': '春分の日', '2026-04-29': '昭和の日',
+        '2026-05-03': '憲法記念日', '2026-05-04': 'みどりの日', '2026-05-05': 'こどもの日',
+        '2026-05-06': '振替休日', '2026-07-20': '海の日', '2026-08-11': '山の日',
+        '2026-09-21': '敬老の日', '2026-09-22': '国民の休日', '2026-09-23': '秋分の日',
+        '2026-10-12': 'スポーツの日', '2026-11-03': '文化の日', '2026-11-23': '勤労感謝の日',
+        // 2027年
+        '2027-01-01': '元日', '2027-01-11': '成人の日', '2027-02-11': '建国記念の日',
+        '2027-02-23': '天皇誕生日', '2027-03-21': '春分の日', '2027-03-22': '振替休日',
+        '2027-04-29': '昭和の日', '2027-05-03': '憲法記念日', '2027-05-04': 'みどりの日',
+        '2027-05-05': 'こどもの日', '2027-07-19': '海の日', '2027-08-11': '山の日',
+        '2027-09-20': '敬老の日', '2027-09-23': '秋分の日', '2027-10-11': 'スポーツの日',
+        '2027-11-03': '文化の日', '2027-11-23': '勤労感謝の日',
+        // 2028年
+        '2028-01-01': '元日', '2028-01-10': '成人の日', '2028-02-11': '建国記念の日',
+        '2028-02-23': '天皇誕生日', '2028-03-20': '春分の日', '2028-04-29': '昭和の日',
+        '2028-05-03': '憲法記念日', '2028-05-04': 'みどりの日', '2028-05-05': 'こどもの日',
+        '2028-07-17': '海の日', '2028-08-11': '山の日', '2028-09-18': '敬老の日',
+        '2028-09-22': '秋分の日', '2028-10-09': 'スポーツの日', '2028-11-03': '文化の日',
+        '2028-11-23': '勤労感謝の日'
+      };
+
+      function getTodayHolidayName() {
+        const now = new Date();
+        const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        return JP_HOLIDAYS[key] || '';
+      }
+
       function isTodayHoliday() {
         const day = new Date().getDay();
-        return day === 0 || day === 6;
+        return day === 0 || day === 6 || Boolean(getTodayHolidayName());
+      }
+
+      function formatRemainLabel(diffMin) {
+        if (diffMin <= 0) return 'まもなく発車';
+        if (diffMin < 60) return `あと${diffMin}分`;
+        const h = Math.floor(diffMin / 60);
+        const m = diffMin % 60;
+        return m > 0 ? `あと${h}時間${m}分` : `あと${h}時間`;
       }
 
       function buildPdfUrl(pdfFile) {
@@ -1241,8 +1389,13 @@
         window.addEventListener('online', updateNetworkBadge);
         window.addEventListener('offline', updateNetworkBadge);
 
-        // 初期時刻・曜日トグル反映
+        // 初期時刻・曜日トグル・祝日バナー反映
         els.searchTime.value = formatMinutesToHHMM(state.timeMinutes);
+        const holidayName = getTodayHolidayName();
+        if (holidayName && els.holidayBanner) {
+          els.holidayBanner.textContent = `🎌 本日は祝日（${holidayName}）です — 土日祝ダイヤを自動適用中`;
+          els.holidayBanner.classList.add('show');
+        }
         syncConditionUI();
         bindEvents();
 
@@ -1415,6 +1568,16 @@
         els.pdfFilterInput.addEventListener('input', () => {
           renderPdfList(els.pdfFilterInput.value);
         });
+
+        // 「次の便へ」ワンタップジャンプ
+        if (els.btnJumpNext) {
+          els.btnJumpNext.addEventListener('click', () => {
+            const nextEl = document.getElementById('nextTripCard');
+            if (nextEl) {
+              nextEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          });
+        }
       }
 
       function syncConditionUI() {
@@ -1860,6 +2023,7 @@
           `${fromName} → ${toName}（${timeLabel}：直通${directCount}件 / 乗換${transferCount}件${extNote}）`;
 
         if (items.length === 0) {
+          if (els.btnJumpNext) els.btnJumpNext.style.display = 'none';
           els.resultList.innerHTML = `
             <div class="empty-state">
               <strong>該当する便が見つかりませんでした</strong>
@@ -1869,16 +2033,36 @@
           return;
         }
 
+        const nowMin = getNowMinutes();
         const visible = items.slice(0, state.showLimit);
-        const cardsHtml = visible.map((item) =>
-          item.transfers === 0 ? renderDirectCard(item) : renderMultiLegCard(item)
-        ).join('');
+        // 現在時刻以降で一番近い便のインデックスを特定
+        const nextIdx = visible.findIndex((item) => item.depMin >= nowMin);
+        if (els.btnJumpNext) {
+          els.btnJumpNext.style.display = nextIdx !== -1 ? 'inline-flex' : 'none';
+        }
+
+        const cardsHtml = visible.map((item, idx) => {
+          const isNext = idx === nextIdx;
+          const isPast = item.depMin < nowMin;
+          const remainMin = item.depMin - nowMin;
+          return item.transfers === 0
+            ? renderDirectCard(item, { isNext, isPast, remainMin })
+            : renderMultiLegCard(item, { isNext, isPast, remainMin });
+        }).join('');
 
         const moreHtml = items.length > state.showLimit
           ? `<button type="button" id="btnShowMore" class="more-btn">さらに表示（残り ${items.length - state.showLimit} 件）</button>`
           : '';
 
         els.resultList.innerHTML = cardsHtml + moreHtml;
+
+        // 次の便が存在し、入力欄にフォーカス中でなければ自動でその位置へスクロール
+        if (nextIdx > 0 && document.activeElement !== els.fromInput && document.activeElement !== els.toInput) {
+          const nextEl = document.getElementById('nextTripCard');
+          if (nextEl) {
+            requestAnimationFrame(() => nextEl.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+          }
+        }
 
         const btnMore = document.getElementById('btnShowMore');
         if (btnMore) {
@@ -1909,7 +2093,39 @@
         return lineNo;
       }
 
-      function renderDirectCard(item) {
+      // 区間内の途中停車バス停アコーディオンHTMLを生成
+      function renderStopsAccordion(leg) {
+        const st = (leg.trip && leg.trip.stop_times) || [];
+        const fromIdx = st.indexOf(leg.fromRec);
+        const toIdx = st.indexOf(leg.toRec);
+        if (fromIdx === -1 || toIdx === -1 || toIdx <= fromIdx) return '';
+
+        const slice = st.slice(fromIdx, toIdx + 1);
+        const midCount = Math.max(0, slice.length - 2);
+        const label = midCount > 0 ? `📍 途中停車（${midCount}停）を見る` : '📍 停車バス停を見る';
+        const rowsHtml = slice.map((rec, i) => {
+          const isEdge = i === 0 || i === slice.length - 1;
+          const t = rec.departure || rec.arrival || '';
+          const name = getStopNameById(rec.stop_id);
+          const mark = i === 0 ? '●' : (i === slice.length - 1 ? '◎' : '│');
+          return `
+            <div class="st-row ${isEdge ? 'edge' : ''}">
+              <span>${mark}</span>
+              <span class="st-time">${escapeHtml(t)}</span>
+              <span>${escapeHtml(name)}</span>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <details class="stops-accordion">
+            <summary>${label} ▾</summary>
+            <div class="stops-timeline">${rowsHtml}</div>
+          </details>
+        `;
+      }
+
+      function renderDirectCard(item, opts = {}) {
         const { trip, route, fromRec, toRec } = item.legs[0];
         const dep = fromRec.departure || fromRec.arrival;
         const arr = toRec.arrival || toRec.departure;
@@ -1921,9 +2137,12 @@
         const pdfLink = route.pdf_file
           ? `<a class="pdf-mini-link" href="${escapeHtml(buildPdfUrl(route.pdf_file))}" target="_blank" rel="noopener">📄 原紙PDF (${escapeHtml(route.pdf_file)})</a>`
           : '<span></span>';
+        const stateCls = opts.isNext ? 'is-next' : (opts.isPast ? 'is-past' : '');
+        const nextBadge = opts.isNext ? `<span class="next-badge">🟢 次の便（${escapeHtml(formatRemainLabel(opts.remainMin))}）</span>` : '';
+        const accordionHtml = renderStopsAccordion(item.legs[0]);
 
         return `
-          <article class="trip-card">
+          <article ${opts.isNext ? 'id="nextTripCard"' : ''} class="trip-card ${stateCls}">
             <div class="card-top">
               <div class="time-main">
                 <span class="dep-time">${escapeHtml(dep)}</span>
@@ -1931,7 +2150,10 @@
                 <span class="arr-time">${escapeHtml(arr)}</span>
                 <span class="duration-badge">${item.duration}分</span>
               </div>
-              <span class="type-badge direct">直通</span>
+              <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+                ${nextBadge}
+                <span class="type-badge direct">直通</span>
+              </div>
             </div>
 
             <div class="leg-endpoints">
@@ -1954,6 +2176,7 @@
               ${destName ? `<span class="meta-info">（${escapeHtml(destName)} 行き）</span>` : ''}
             </div>
 
+            ${accordionHtml}
             ${noteHtml}
 
             <div class="card-footer">
@@ -1965,7 +2188,7 @@
       }
 
       // 1回乗換（2路線）・2回乗換（3路線）共通レンダラー
-      function renderMultiLegCard(item) {
+      function renderMultiLegCard(item, opts = {}) {
         const firstLeg = item.legs[0];
         const lastLeg = item.legs[item.legs.length - 1];
         const totalDep = firstLeg.fromRec.departure || firstLeg.fromRec.arrival;
@@ -1977,6 +2200,8 @@
         const hubNames = item.hubs.map((h) => h.name).join('・');
         const badgeCls = item.transfers >= 2 ? 'transfer2' : 'transfer';
         const cardCls = item.transfers >= 2 ? 'transfer2' : 'transfer';
+        const stateCls = opts.isNext ? 'is-next' : (opts.isPast ? 'is-past' : '');
+        const nextBadge = opts.isNext ? `<span class="next-badge">🟢 次の便（${escapeHtml(formatRemainLabel(opts.remainMin))}）</span>` : '';
         const longWaitHtml = item.longWait
           ? '<span class="wait-warn-badge">⏳ 待ち時間長め</span>'
           : '';
@@ -2023,6 +2248,7 @@
                   ${pTo}
                 </div>
               </div>
+              ${renderStopsAccordion(leg)}
             </div>
           `;
 
@@ -2051,7 +2277,7 @@
           : '';
 
         return `
-          <article class="trip-card ${cardCls}">
+          <article ${opts.isNext ? 'id="nextTripCard"' : ''} class="trip-card ${cardCls} ${stateCls}">
             <div class="card-top">
               <div class="time-main">
                 <span class="dep-time">${escapeHtml(totalDep)}</span>
@@ -2060,6 +2286,7 @@
                 <span class="duration-badge">${item.duration}分</span>
               </div>
               <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+                ${nextBadge}
                 ${longWaitHtml}
                 <span class="type-badge ${badgeCls}">乗換${item.transfers}回（${escapeHtml(hubNames)}）</span>
               </div>
