@@ -1588,6 +1588,17 @@
         '2028-11-23': '勤労感謝の日'
       };
 
+      // 須川温泉運休中トグルの保存キー（冬期など継続運休時の毎回タップ不要化）
+      const SUKAWA_STORAGE_KEY = 'diadesk_sukawa_suspended_v1';
+
+      function loadSukawaSuspended() {
+        try {
+          return localStorage.getItem(SUKAWA_STORAGE_KEY) === '1';
+        } catch (_) {
+          return false;
+        }
+      }
+
       // ============================================================
       // アプリケーション状態管理
       // ============================================================
@@ -1597,7 +1608,7 @@
         routeMap: new Map(),
         calendar: isTodayHoliday() ? 'holiday' : 'weekday',
         schoolHoliday: false,
-        sukawaSuspended: false,
+        sukawaSuspended: loadSukawaSuspended(),
         allDay: true,
         isNowTime: false,
         timeMode: 'dep', // 'dep': 発時刻以降 / 'arr': 到着時刻逆算
@@ -1836,9 +1847,12 @@
           runSearch();
         });
 
-        // 須川温泉運休中
+        // 須川温泉運休中（ON/OFFを端末に永続記憶）
         els.toggleSukawaSuspended.addEventListener('click', () => {
           state.sukawaSuspended = !state.sukawaSuspended;
+          try {
+            localStorage.setItem(SUKAWA_STORAGE_KEY, state.sukawaSuspended ? '1' : '0');
+          } catch (_) {}
           state.showLimit = state.allDay ? 999 : 5;
           syncConditionUI();
           runSearch();
