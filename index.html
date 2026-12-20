@@ -1599,6 +1599,7 @@
         schoolHoliday: false,
         sukawaSuspended: false,
         allDay: true,
+        isNowTime: false,
         timeMode: 'dep', // 'dep': 発時刻以降 / 'arr': 到着時刻逆算
         timeMinutes: getNowMinutes(),
         fromStopId: '',
@@ -1855,6 +1856,7 @@
           els.btnTimeModeArr.addEventListener('click', () => {
             state.timeMode = 'arr';
             state.allDay = false;
+            state.isNowTime = false;
             state.showLimit = 10;
             syncConditionUI();
             runSearch();
@@ -1867,6 +1869,7 @@
           if (min !== null) {
             state.timeMinutes = min;
             state.allDay = false;
+            state.isNowTime = false;
             state.showLimit = state.timeMode === 'arr' ? 10 : 5;
             syncConditionUI();
             runSearch();
@@ -1878,6 +1881,7 @@
           state.timeMinutes = getNowMinutes();
           state.timeMode = 'dep';
           state.allDay = false;
+          state.isNowTime = true;
           state.showLimit = 5;
           els.searchTime.value = formatMinutesToHHMM(state.timeMinutes);
           syncConditionUI();
@@ -1887,7 +1891,10 @@
         // 始発から全便ボタン
         els.btnAllDay.addEventListener('click', () => {
           state.allDay = !state.allDay;
-          if (state.allDay) state.timeMode = 'dep';
+          if (state.allDay) {
+            state.timeMode = 'dep';
+            state.isNowTime = false;
+          }
           state.showLimit = state.allDay ? 999 : 5;
           syncConditionUI();
           runSearch();
@@ -1999,6 +2006,9 @@
 
         els.toggleSukawaSuspended.classList.toggle('active', state.sukawaSuspended);
         els.toggleSukawaSuspended.setAttribute('aria-pressed', String(state.sukawaSuspended));
+
+        els.btnNowTime.classList.toggle('active', state.isNowTime && !state.allDay);
+        els.btnNowTime.setAttribute('aria-pressed', String(state.isNowTime && !state.allDay));
 
         els.btnAllDay.classList.toggle('active', state.allDay);
         els.btnAllDay.setAttribute('aria-pressed', String(state.allDay));
