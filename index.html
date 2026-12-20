@@ -457,6 +457,34 @@
       background: #e9d5ff;
     }
 
+    .history-chip {
+      border: 1px solid #86efac;
+      background: #f0fdf4;
+      color: #166534;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .history-chip:active {
+      background: #dcfce7;
+    }
+
+    .history-clear-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: underline;
+    }
+
     /* ===== 検索結果ヘッダー ===== */
     .result-header {
       display: flex;
@@ -1245,6 +1273,9 @@
       <div class="quick-stops" id="quickStops">
         <span class="quick-label">主要停留所:</span>
       </div>
+      <div class="quick-stops" id="recentSearches" style="display:none;">
+        <span class="quick-label">🕘 最近の検索:</span>
+      </div>
       <div class="quick-stops" id="crossPresets">
         <span class="quick-label">クロス案内:</span>
       </div>
@@ -1365,6 +1396,7 @@
         toSuggest: document.getElementById('toSuggest'),
         swapBtn: document.getElementById('swapBtn'),
         quickStops: document.getElementById('quickStops'),
+        recentSearches: document.getElementById('recentSearches'),
         crossPresets: document.getElementById('crossPresets'),
         resultSummary: document.getElementById('resultSummary'),
         btnJumpNext: document.getElementById('btnJumpNext'),
@@ -1494,14 +1526,11 @@
         }
 
         renderQuickStops();
+        renderSearchHistory();
         renderPdfList('');
 
-        // 初期デモ表示：一関駅前 → 平泉駅前をセットしておくと動作確認が即座に可能
-        if (state.stopMap.has('ichinoseki_sta') && state.stopMap.has('hiraizumi_sta')) {
-          selectStop('from', 'ichinoseki_sta', false);
-          selectStop('to', 'hiraizumi_sta', false);
-          runSearch();
-        }
+        // 起動時は空欄（ブランク）のまま待機（強制スクロールさせない）
+        runSearch();
       }
 
       function registerServiceWorker() {
@@ -1786,6 +1815,73 @@
       }
 
       // ============================================================
+      // 検索履歴の保存・表示（localStorage、直近6件）
+      // ============================================================
+      const HISTORY_STORAGE_KEY = 'diadesk_search_history_v1';
+      const MAX_SEARCH_HISTORY = 6;
+
+      function loadSearchHistory() {
+        try {
+          const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function saveSearchHistory(fromId, toId) {
+        if (!fromId || !toId || fromId === toId) return;
+        const list = loadSearchHistory().filter(
+          (h) => !(h.from === fromId && h.to === toId)
+        );
+        list.unshift({ from: fromId, to: toId });
+        const trimmed = list.slice(0, MAX_SEARCH_HISTORY);
+        try {
+          localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(trimmed));
+        } catch (_) {}
+        renderSearchHistory();
+      }
+
+      function renderSearchHistory() {
+        if (!els.recentSearches || !state.data) return;
+        const valid = loadSearchHistory().filter(
+          (h) => state.stopMap.has(h.from) && state.stopMap.has(h.to)
+        );
+        if (valid.length === 0) {
+          els.recentSearches.style.display = 'none';
+          return;
+        }
+        const chipsHtml = valid.map((h, idx) => {
+          const fn = state.stopMap.get(h.from).name;
+          const tn = state.stopMap.get(h.to).name;
+          return `<button type="button" class="history-chip" data-hist-idx="${idx}">${escapeHtml(fn)} → ${escapeHtml(tn)}</button>`;
+        }).join('');
+        els.recentSearches.innerHTML =
+          '<span class="quick-label">🕘 最近の検索:</span>' +
+          chipsHtml +
+          '<button type="button" id="btnClearHistory" class="history-clear-btn">消去</button>';
+        els.recentSearches.style.display = 'flex';
+
+        els.recentSearches.querySelectorAll('.history-chip').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const h = valid[Number(btn.dataset.histIdx)];
+            if (!h) return;
+            selectStop('from', h.from, false);
+            selectStop('to', h.to, true);
+          });
+        });
+
+        const clearBtn = document.getElementById('btnClearHistory');
+        if (clearBtn) {
+          clearBtn.addEventListener('click', () => {
+            try { localStorage.removeItem(HISTORY_STORAGE_KEY); } catch (_) {}
+            renderSearchHistory();
+          });
+        }
+      }
+
+      // ============================================================
       // 運行条件フィルタリング
       // ============================================================
       function isTripActive(trip) {
@@ -1846,6 +1942,9 @@
           `;
           return;
         }
+
+        // 検索実行した区間を端末の履歴に記憶
+        saveSearchHistory(state.fromStopId, state.toStopId);
 
         const activeTrips = (state.data.trips || []).filter(isTripActive);
         const minDep = state.allDay ? 0 : state.timeMinutes;
@@ -2139,14 +2238,6 @@
           : '';
 
         els.resultList.innerHTML = cardsHtml + moreHtml;
-
-        // 次の便が存在し、入力欄にフォーカス中でなければ自動でその位置へスクロール
-        if (nextIdx > 0 && document.activeElement !== els.fromInput && document.activeElement !== els.toInput) {
-          const nextEl = document.getElementById('nextTripCard');
-          if (nextEl) {
-            requestAnimationFrame(() => nextEl.scrollIntoView({ behavior: 'smooth', block: 'center' }));
-          }
-        }
 
         const btnMore = document.getElementById('btnShowMore');
         if (btnMore) {
