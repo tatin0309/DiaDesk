@@ -1193,6 +1193,218 @@
       border-radius: 999px;
       cursor: pointer;
     }
+
+    /* 発時刻/着時刻切替・発車標フィルタ・案内文・現場メモ */
+    .time-mode-seg {
+      display: inline-flex;
+      background: #0f172a;
+      border-radius: 7px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .time-mode-btn {
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .time-mode-btn.active {
+      background: #38bdf8;
+      color: #0f172a;
+    }
+
+    .time-mode-btn.active.arr {
+      background: #f472b6;
+      color: #0f172a;
+    }
+
+    .best-arr-badge {
+      font-size: 11px;
+      font-weight: 800;
+      background: #be185d;
+      color: #ffffff;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .board-filter-bar {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .board-filter-bar.show {
+      display: flex;
+    }
+
+    .board-filter-chip {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .board-filter-chip.active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+
+    .speech-btn {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .speech-btn.copied {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    .speech-box {
+      display: none;
+      margin-top: 8px;
+      padding: 9px 11px;
+      background: #f0f9ff;
+      border: 1.5px solid #7dd3fc;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #0c4a6e;
+      line-height: 1.55;
+    }
+
+    .speech-box.open {
+      display: block;
+    }
+
+    .memo-banner {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      background: #fefce8;
+      border: 1.5px solid #facc15;
+      color: #713f12;
+      border-radius: 12px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .memo-banner.show {
+      display: flex;
+    }
+
+    .fab-group {
+      position: fixed;
+      right: 14px;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+      z-index: 60;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .fab-pdf {
+      position: static;
+    }
+
+    .fab-memo {
+      border: none;
+      background: #ca8a04;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 12px 14px;
+      border-radius: 999px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.28);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .memo-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .memo-select, .memo-textarea {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .memo-textarea {
+      min-height: 68px;
+      resize: vertical;
+    }
+
+    .memo-save-btn {
+      border: none;
+      background: #0284c7;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 800;
+      padding: 10px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .memo-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid #fde047;
+      background: #fefce8;
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+
+    .memo-del-btn {
+      border: none;
+      background: #fee2e2;
+      color: #991b1b;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body>
@@ -1237,8 +1449,11 @@
 
       <div class="time-row">
         <div class="time-input-wrap">
-          <label for="searchTime">発時刻</label>
-          <input type="time" id="searchTime">
+          <div class="time-mode-seg" role="group" aria-label="発着指定">
+            <button type="button" id="btnTimeModeDep" class="time-mode-btn active">発</button>
+            <button type="button" id="btnTimeModeArr" class="time-mode-btn">着</button>
+          </div>
+          <input type="time" id="searchTime" aria-label="検索時刻">
         </div>
         <button type="button" id="btnNowTime" class="mini-btn">現在時刻</button>
         <button type="button" id="btnAllDay" class="mini-btn" aria-pressed="false">始発から全便</button>
@@ -1290,6 +1505,12 @@
       </div>
     </div>
 
+    <!-- 自分用・現場カンペメモ自動表示バナー -->
+    <div id="memoBanner" class="memo-banner" role="status"></div>
+
+    <!-- 発車標モード用：のりば・路線フィルタ -->
+    <div id="boardFilterBar" class="board-filter-bar"></div>
+
     <!-- 循環線 右回り／左回り 自動比較バナー -->
     <div id="loopCompareBanner" class="loop-compare-banner" role="status"></div>
 
@@ -1297,8 +1518,29 @@
     <section id="resultList" class="result-list" aria-live="polite"></section>
   </main>
 
-  <!-- 画面隅：原紙PDF確認ボタン -->
-  <button type="button" id="openPdfModal" class="fab-pdf">📄 原紙PDF確認</button>
+  <!-- 画面隅：現場メモ＆原紙PDF確認ボタン -->
+  <div class="fab-group">
+    <button type="button" id="openMemoModal" class="fab-memo">📝 現場メモ</button>
+    <button type="button" id="openPdfModal" class="fab-pdf">📄 原紙PDF</button>
+  </div>
+
+  <!-- 自分用・現場カンペメモモーダル -->
+  <div id="memoModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="memoModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="memoModalTitle">📝 自分用・現場カンペメモ</h2>
+        <button type="button" id="closeMemoModal" class="modal-close" aria-label="閉じる">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="memo-form">
+          <select id="memoStopSelect" class="memo-select" aria-label="対象バス停"></select>
+          <textarea id="memoTextInput" class="memo-textarea" placeholder="例: 9番のりばはロータリー奥／観光シーズンは5〜10分遅れやすい"></textarea>
+          <button type="button" id="btnSaveMemo" class="memo-save-btn">このバス停にメモを保存（端末内）</button>
+        </div>
+        <div id="memoList"></div>
+      </div>
+    </div>
+  </div>
 
   <!-- 原紙PDF一覧モーダル -->
   <div id="pdfModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pdfModalTitle">
@@ -1357,9 +1599,11 @@
         schoolHoliday: false,
         sukawaSuspended: false,
         allDay: true,
+        timeMode: 'dep', // 'dep': 発時刻以降 / 'arr': 到着時刻逆算
         timeMinutes: getNowMinutes(),
         fromStopId: '',
         toStopId: '',
+        boardFilter: 'ALL',
         activeField: 'from',
         showLimit: 999
       };
@@ -1386,6 +1630,8 @@
         toggleSchoolHoliday: document.getElementById('toggleSchoolHoliday'),
         toggleSukawaSuspended: document.getElementById('toggleSukawaSuspended'),
         searchTime: document.getElementById('searchTime'),
+        btnTimeModeDep: document.getElementById('btnTimeModeDep'),
+        btnTimeModeArr: document.getElementById('btnTimeModeArr'),
         btnNowTime: document.getElementById('btnNowTime'),
         btnAllDay: document.getElementById('btnAllDay'),
         fromInput: document.getElementById('fromInput'),
@@ -1401,9 +1647,18 @@
         resultSummary: document.getElementById('resultSummary'),
         btnJumpNext: document.getElementById('btnJumpNext'),
         holidayBanner: document.getElementById('holidayBanner'),
+        memoBanner: document.getElementById('memoBanner'),
+        boardFilterBar: document.getElementById('boardFilterBar'),
         loopCompareBanner: document.getElementById('loopCompareBanner'),
         metaInfo: document.getElementById('metaInfo'),
         resultList: document.getElementById('resultList'),
+        openMemoModal: document.getElementById('openMemoModal'),
+        memoModal: document.getElementById('memoModal'),
+        closeMemoModal: document.getElementById('closeMemoModal'),
+        memoStopSelect: document.getElementById('memoStopSelect'),
+        memoTextInput: document.getElementById('memoTextInput'),
+        btnSaveMemo: document.getElementById('btnSaveMemo'),
+        memoList: document.getElementById('memoList'),
         openPdfModal: document.getElementById('openPdfModal'),
         pdfModal: document.getElementById('pdfModal'),
         closePdfModal: document.getElementById('closePdfModal'),
@@ -1527,6 +1782,8 @@
 
         renderQuickStops();
         renderSearchHistory();
+        populateMemoStopOptions();
+        renderMemoList();
         renderPdfList('');
 
         // 起動時は空欄（ブランク）のまま待機（強制スクロールさせない）
@@ -1586,13 +1843,31 @@
           runSearch();
         });
 
+        // 発時刻 / 着時刻モード切替
+        if (els.btnTimeModeDep) {
+          els.btnTimeModeDep.addEventListener('click', () => {
+            state.timeMode = 'dep';
+            syncConditionUI();
+            runSearch();
+          });
+        }
+        if (els.btnTimeModeArr) {
+          els.btnTimeModeArr.addEventListener('click', () => {
+            state.timeMode = 'arr';
+            state.allDay = false;
+            state.showLimit = 10;
+            syncConditionUI();
+            runSearch();
+          });
+        }
+
         // 時刻入力
         els.searchTime.addEventListener('change', () => {
           const min = toMinutes(els.searchTime.value);
           if (min !== null) {
             state.timeMinutes = min;
             state.allDay = false;
-            state.showLimit = 5;
+            state.showLimit = state.timeMode === 'arr' ? 10 : 5;
             syncConditionUI();
             runSearch();
           }
@@ -1601,6 +1876,7 @@
         // 現在時刻ボタン
         els.btnNowTime.addEventListener('click', () => {
           state.timeMinutes = getNowMinutes();
+          state.timeMode = 'dep';
           state.allDay = false;
           state.showLimit = 5;
           els.searchTime.value = formatMinutesToHHMM(state.timeMinutes);
@@ -1611,6 +1887,7 @@
         // 始発から全便ボタン
         els.btnAllDay.addEventListener('click', () => {
           state.allDay = !state.allDay;
+          if (state.allDay) state.timeMode = 'dep';
           state.showLimit = state.allDay ? 999 : 5;
           syncConditionUI();
           runSearch();
@@ -1663,6 +1940,44 @@
           renderPdfList(els.pdfFilterInput.value);
         });
 
+        // 現場メモモーダル
+        if (els.openMemoModal) {
+          els.openMemoModal.addEventListener('click', () => {
+            if (state.fromStopId && els.memoStopSelect) {
+              els.memoStopSelect.value = state.fromStopId;
+              syncMemoInputFromSelection();
+            }
+            renderMemoList();
+            els.memoModal.classList.add('open');
+          });
+        }
+        if (els.closeMemoModal) {
+          els.closeMemoModal.addEventListener('click', () => {
+            els.memoModal.classList.remove('open');
+          });
+        }
+        if (els.memoModal) {
+          els.memoModal.addEventListener('click', (e) => {
+            if (e.target === els.memoModal) els.memoModal.classList.remove('open');
+          });
+        }
+        if (els.memoStopSelect) {
+          els.memoStopSelect.addEventListener('change', syncMemoInputFromSelection);
+        }
+        if (els.btnSaveMemo) {
+          els.btnSaveMemo.addEventListener('click', () => {
+            const stopId = els.memoStopSelect.value;
+            const text = (els.memoTextInput.value || '').trim();
+            if (!stopId) return;
+            const memos = loadStopMemos();
+            if (text) memos[stopId] = text;
+            else delete memos[stopId];
+            saveStopMemos(memos);
+            renderMemoList();
+            updateMemoBanner();
+          });
+        }
+
         // 「次の便へ」ワンタップジャンプ
         if (els.btnJumpNext) {
           els.btnJumpNext.addEventListener('click', () => {
@@ -1687,6 +2002,12 @@
 
         els.btnAllDay.classList.toggle('active', state.allDay);
         els.btnAllDay.setAttribute('aria-pressed', String(state.allDay));
+
+        if (els.btnTimeModeDep && els.btnTimeModeArr) {
+          els.btnTimeModeDep.classList.toggle('active', state.timeMode === 'dep');
+          els.btnTimeModeArr.classList.toggle('active', state.timeMode === 'arr');
+          els.btnTimeModeArr.classList.toggle('arr', state.timeMode === 'arr');
+        }
       }
 
       // ============================================================
@@ -1761,6 +2082,7 @@
         if (!stop) return;
         if (field === 'from') {
           state.fromStopId = stopId;
+          state.boardFilter = 'ALL';
           els.fromInput.value = stop.name;
           els.clearFrom.classList.add('show');
         } else {
@@ -1768,7 +2090,7 @@
           els.toInput.value = stop.name;
           els.clearTo.classList.add('show');
         }
-        state.showLimit = state.allDay ? 999 : 5;
+        state.showLimit = state.allDay ? 999 : (state.timeMode === 'arr' ? 10 : 5);
         if (triggerSearch) runSearch();
       }
 
@@ -1882,6 +2204,155 @@
       }
 
       // ============================================================
+      // 自分用・現場カンペメモ（localStorage保存・検索時自動表示）
+      // ============================================================
+      const MEMO_STORAGE_KEY = 'diadesk_stop_memos_v1';
+
+      function loadStopMemos() {
+        try {
+          const raw = localStorage.getItem(MEMO_STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : {};
+          return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (_) {
+          return {};
+        }
+      }
+
+      function saveStopMemos(obj) {
+        try {
+          localStorage.setItem(MEMO_STORAGE_KEY, JSON.stringify(obj));
+        } catch (_) {}
+      }
+
+      function populateMemoStopOptions() {
+        if (!els.memoStopSelect || !state.data) return;
+        const stops = state.data.stops || [];
+        els.memoStopSelect.innerHTML = stops.map((s) =>
+          `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}${s.is_hub ? '（拠点）' : ''}</option>`
+        ).join('');
+        syncMemoInputFromSelection();
+      }
+
+      function syncMemoInputFromSelection() {
+        if (!els.memoStopSelect || !els.memoTextInput) return;
+        const memos = loadStopMemos();
+        els.memoTextInput.value = memos[els.memoStopSelect.value] || '';
+      }
+
+      function renderMemoList() {
+        if (!els.memoList) return;
+        const memos = loadStopMemos();
+        const entries = Object.entries(memos).filter(([, v]) => Boolean(v));
+        if (entries.length === 0) {
+          els.memoList.innerHTML = '<div class="empty-state">登録済みの現場メモはありません。<br>よく聞かれるバス停ののりば位置や遅延注意などをメモできます。</div>';
+          return;
+        }
+        els.memoList.innerHTML = entries.map(([sid, txt]) => `
+          <div class="memo-item">
+            <div>
+              <div style="font-weight:800;font-size:13px;margin-bottom:2px;">📍 ${escapeHtml(getStopNameById(sid))}</div>
+              <div style="font-size:13px;white-space:pre-wrap;">${escapeHtml(txt)}</div>
+            </div>
+            <button type="button" class="memo-del-btn" data-del-stop="${escapeHtml(sid)}">削除</button>
+          </div>
+        `).join('');
+
+        els.memoList.querySelectorAll('.memo-del-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const sid = btn.dataset.delStop;
+            const current = loadStopMemos();
+            delete current[sid];
+            saveStopMemos(current);
+            syncMemoInputFromSelection();
+            renderMemoList();
+            updateMemoBanner();
+          });
+        });
+      }
+
+      function updateMemoBanner(extraStopIds = []) {
+        if (!els.memoBanner) return;
+        const memos = loadStopMemos();
+        const checkIds = Array.from(new Set([state.fromStopId, state.toStopId, ...extraStopIds].filter(Boolean)));
+        const hits = checkIds.filter((id) => Boolean(memos[id]));
+        if (hits.length === 0) {
+          els.memoBanner.classList.remove('show');
+          els.memoBanner.innerHTML = '';
+          return;
+        }
+        els.memoBanner.innerHTML = hits.map((id) =>
+          `<div>📝 <strong>${escapeHtml(getStopNameById(id))}</strong>: ${escapeHtml(memos[id])}</div>`
+        ).join('');
+        els.memoBanner.classList.add('show');
+      }
+
+      // ============================================================
+      // 電話読み上げ用テキスト生成＆ワンタップコピー
+      // ============================================================
+      function formatTimeJapanese(hhmm) {
+        if (!hhmm || !hhmm.includes(':')) return hhmm || '';
+        const [h, m] = hhmm.split(':').map(Number);
+        return `${h}時${String(m).padStart(2, '0')}分`;
+      }
+
+      function buildSpeechScript(item) {
+        if (item.transfers === 0) {
+          const { trip, route, fromRec, toRec } = item.legs[0];
+          const fromName = getStopNameById(fromRec.stop_id);
+          const toName = getStopNameById(toRec.stop_id);
+          const plat = fromRec.platform ? `（${fromRec.platform}）` : '';
+          const dep = formatTimeJapanese(fromRec.departure || fromRec.arrival);
+          const arr = formatTimeJapanese(toRec.arrival || toRec.departure);
+          const dest = getTripDestinationName(trip);
+          const loopDir = (route.direction || '').includes('右回り')
+            ? '・右回り'
+            : ((route.direction || '').includes('左回り') ? '・左回り' : '');
+          const lineLabel = formatLineNoLabel(route.line_no);
+          return `${fromName}${plat} ${dep}発、${route.route_name || ''}・${lineLabel}${loopDir}${dest ? `（${dest}行き）` : ''}にお乗りいただき、${toName} ${arr}着（所要${item.duration}分）です。`;
+        }
+
+        const parts = [];
+        item.legs.forEach((leg, idx) => {
+          const fromName = getStopNameById(leg.fromRec.stop_id);
+          const toName = getStopNameById(leg.toRec.stop_id);
+          const plat = leg.fromRec.platform ? `（${leg.fromRec.platform}）` : '';
+          const dep = formatTimeJapanese(leg.fromRec.departure || leg.fromRec.arrival);
+          const arr = formatTimeJapanese(leg.toRec.arrival || leg.toRec.departure);
+          const dest = getTripDestinationName(leg.trip);
+          const lineLabel = formatLineNoLabel(leg.route.line_no);
+          if (idx === 0) {
+            parts.push(`${fromName}${plat} ${dep}発、${leg.route.route_name || ''}・${lineLabel}${dest ? `（${dest}行き）` : ''}で${toName} ${arr}着。`);
+          } else {
+            const wait = item.waits[idx - 1];
+            parts.push(`${fromName}${plat}から ${dep}発、${leg.route.route_name || ''}・${lineLabel}${dest ? `（${dest}行き）` : ''}にお乗り換え（待ち${wait}分）いただき、${toName} ${arr}着`);
+          }
+        });
+        return parts.join('') + `（合計${item.duration}分）です。`;
+      }
+
+      async function copyTextToClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(text);
+            return true;
+          } catch (_) {}
+        }
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      // ============================================================
       // 運行条件フィルタリング
       // ============================================================
       function isTripActive(trip) {
@@ -1916,23 +2387,53 @@
 
       // ============================================================
       // クロス路線対応検索エンジン（ラウンド制：0回直通 → 1回乗換 → 2回乗換）
-      // 待ち時間 45分→90分自動拡張 ＋ パレート最適フィルタ搭載
+      // ＋ 発車標モード（乗車のみ指定時） ＋ 到着時刻逆算モード
       // ============================================================
       function runSearch() {
         if (!state.data) return;
 
-        if (!state.fromStopId || !state.toStopId) {
+        if (els.boardFilterBar) els.boardFilterBar.classList.remove('show');
+
+        // どちらも未選択：ブランク待機状態
+        if (!state.fromStopId && !state.toStopId) {
+          updateMemoBanner();
+          if (els.btnJumpNext) els.btnJumpNext.style.display = 'none';
+          if (els.loopCompareBanner) els.loopCompareBanner.classList.remove('show');
           els.resultSummary.textContent = '乗車・降車バス停を選択してください';
           els.resultList.innerHTML = `
             <div class="empty-state">
               <strong>🚌 3秒スピード検索</strong>
-              <div>乗車・降車バス停を漢字またはひらがな（「げんび」「やまのめ」等）で入力してください。</div>
+              <div>乗車・降車バス停を漢字またはひらがな（「げんび」「やまのめ」等）で入力してください。<br>※ 乗車バス停だけ選ぶと「発車標（全方面一覧）」を表示します。</div>
+            </div>
+          `;
+          return;
+        }
+
+        // 乗車バス停のみ選択：バス停の発車標モード（全方面一覧）
+        if (state.fromStopId && !state.toStopId) {
+          renderDepartureBoard(state.fromStopId);
+          return;
+        }
+
+        // 降車バス停のみ選択
+        if (!state.fromStopId && state.toStopId) {
+          updateMemoBanner();
+          if (els.btnJumpNext) els.btnJumpNext.style.display = 'none';
+          if (els.loopCompareBanner) els.loopCompareBanner.classList.remove('show');
+          els.resultSummary.textContent = '乗車バス停を選択してください';
+          els.resultList.innerHTML = `
+            <div class="empty-state">
+              <strong>乗車バス停を入力してください</strong>
+              <div>「${escapeHtml(getStopNameById(state.toStopId))}」行きの便を検索するには乗車バス停を選んでください。</div>
             </div>
           `;
           return;
         }
 
         if (state.fromStopId === state.toStopId) {
+          updateMemoBanner();
+          if (els.btnJumpNext) els.btnJumpNext.style.display = 'none';
+          if (els.loopCompareBanner) els.loopCompareBanner.classList.remove('show');
           els.resultSummary.textContent = '乗車と降車に同じバス停が選ばれています';
           els.resultList.innerHTML = `
             <div class="empty-state">
@@ -1947,22 +2448,18 @@
         saveSearchHistory(state.fromStopId, state.toStopId);
 
         const activeTrips = (state.data.trips || []).filter(isTripActive);
-        const minDep = state.allDay ? 0 : state.timeMinutes;
+        const isArrivalMode = state.timeMode === 'arr' && !state.allDay;
+        const minDep = (state.allDay || isArrivalMode) ? 0 : state.timeMinutes;
 
-        // Round 0: 直通便（0回乗換）
-        const directResults = findDirectTrips(activeTrips, state.fromStopId, state.toStopId, minDep);
-
-        // Round 1 & Round 2: まず通常待ち時間（5〜45分）で探索
+        let directResults = findDirectTrips(activeTrips, state.fromStopId, state.toStopId, minDep);
         let usedExtendedWait = false;
         let transfer1 = findTransferTrips1(activeTrips, state.fromStopId, state.toStopId, minDep, MAX_TRANSFER_WAIT_NORMAL);
         let transfer2 = [];
 
-        // 直通も1回乗換もない場合は2回乗換（3路線またぎ）を探索
         if (directResults.length === 0 && transfer1.length === 0) {
           transfer2 = findTransferTrips2(activeTrips, state.fromStopId, state.toStopId, minDep, MAX_TRANSFER_WAIT_NORMAL);
         }
 
-        // 合計0件の場合のみ、待ち時間上限を90分へ自動拡張して再探索（本数の少ない郊外路線対策）
         if (directResults.length === 0 && transfer1.length === 0 && transfer2.length === 0) {
           usedExtendedWait = true;
           transfer1 = findTransferTrips1(activeTrips, state.fromStopId, state.toStopId, minDep, MAX_TRANSFER_WAIT_EXTENDED);
@@ -1971,24 +2468,140 @@
           }
         }
 
-        // 直通便がある場合は「直通の最速到着より早く着く1回乗換」のみ採用
+        if (isArrivalMode) {
+          directResults = directResults.filter((r) => r.arrMin <= state.timeMinutes);
+          transfer1 = transfer1.filter((r) => r.arrMin <= state.timeMinutes);
+          transfer2 = transfer2.filter((r) => r.arrMin <= state.timeMinutes);
+        }
+
         let chosenTransfers = [];
         if (directResults.length === 0) {
           chosenTransfers = transfer1.length > 0 ? transfer1 : transfer2;
-        } else {
+        } else if (!isArrivalMode) {
           const earliestDirectArr = Math.min(...directResults.map((r) => r.arrMin));
           chosenTransfers = transfer1.filter((t) => t.arrMin < earliestDirectArr);
         }
 
-        // パレート最適フィルタで冗長な乗換候補を整理し、発車時刻昇順で結合
         const filteredTransfers = filterParetoOptimal(chosenTransfers);
-        const combined = [...directResults, ...filteredTransfers].sort((a, b) => {
-          if (a.depMin !== b.depMin) return a.depMin - b.depMin;
-          if (a.transfers !== b.transfers) return a.transfers - b.transfers;
-          return a.arrMin - b.arrMin;
-        });
+        const combined = [...directResults, ...filteredTransfers];
 
-        renderResults(combined, directResults.length, filteredTransfers.length, usedExtendedWait);
+        if (isArrivalMode) {
+          combined.sort((a, b) => {
+            if (b.depMin !== a.depMin) return b.depMin - a.depMin;
+            if (a.transfers !== b.transfers) return a.transfers - b.transfers;
+            return b.arrMin - a.arrMin;
+          });
+        } else {
+          combined.sort((a, b) => {
+            if (a.depMin !== b.depMin) return a.depMin - b.depMin;
+            if (a.transfers !== b.transfers) return a.transfers - b.transfers;
+            return a.arrMin - b.arrMin;
+          });
+        }
+
+        const hubIds = [];
+        combined.slice(0, 5).forEach((it) => (it.hubs || []).forEach((h) => hubIds.push(h.id)));
+        updateMemoBanner(hubIds);
+
+        renderResults(combined, directResults.length, filteredTransfers.length, usedExtendedWait, isArrivalMode);
+      }
+
+      // ============================================================
+      // バス停の発車標モード（乗車バス停のみ指定時）
+      // ============================================================
+      function renderDepartureBoard(stopId) {
+        updateMemoBanner();
+        if (els.loopCompareBanner) els.loopCompareBanner.classList.remove('show');
+
+        const activeTrips = (state.data.trips || []).filter(isTripActive);
+        const minDep = state.allDay ? 0 : state.timeMinutes;
+        const allBoardItems = [];
+
+        for (const trip of activeTrips) {
+          const st = trip.stop_times || [];
+          const idx = st.findIndex((x, i) => i < st.length - 1 && x.stop_id === stopId);
+          if (idx === -1) continue;
+          const fromRec = st[idx];
+          const toRec = st[st.length - 1];
+          const depMin = toMinutes(fromRec.departure || fromRec.arrival);
+          const arrMin = toMinutes(toRec.arrival || toRec.departure);
+          if (depMin === null || arrMin === null || depMin < minDep) continue;
+
+          const route = state.routeMap.get(trip.route_id) || {};
+          const filterKey = fromRec.platform || route.route_name || 'その他';
+          allBoardItems.push({
+            type: 'direct',
+            transfers: 0,
+            depMin,
+            arrMin,
+            duration: arrMin - depMin,
+            filterKey,
+            legs: [{ trip, route, fromRec, toRec }],
+            hubs: [],
+            waits: []
+          });
+        }
+
+        allBoardItems.sort((a, b) => a.depMin - b.depMin);
+
+        const filterKeys = Array.from(new Set(allBoardItems.map((it) => it.filterKey)));
+        if (els.boardFilterBar) {
+          if (filterKeys.length > 1) {
+            const chips = ['ALL', ...filterKeys].map((key) => {
+              const label = key === 'ALL' ? `すべて(${allBoardItems.length})` : key;
+              const activeCls = state.boardFilter === key ? 'active' : '';
+              return `<button type="button" class="board-filter-chip ${activeCls}" data-bfilter="${escapeHtml(key)}">${escapeHtml(label)}</button>`;
+            }).join('');
+            els.boardFilterBar.innerHTML = chips;
+            els.boardFilterBar.classList.add('show');
+            els.boardFilterBar.querySelectorAll('.board-filter-chip').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                state.boardFilter = btn.dataset.bfilter;
+                renderDepartureBoard(stopId);
+              });
+            });
+          } else {
+            els.boardFilterBar.classList.remove('show');
+          }
+        }
+
+        const filtered = state.boardFilter === 'ALL'
+          ? allBoardItems
+          : allBoardItems.filter((it) => it.filterKey === state.boardFilter);
+
+        const stopName = getStopNameById(stopId);
+        const timeLabel = state.allDay ? '始発から全便' : `${formatMinutesToHHMM(state.timeMinutes)}以降`;
+        els.resultSummary.textContent = `🚏 ${stopName} 発車標（${timeLabel}：${filtered.length}便）`;
+
+        if (filtered.length === 0) {
+          if (els.btnJumpNext) els.btnJumpNext.style.display = 'none';
+          els.resultList.innerHTML = `
+            <div class="empty-state">
+              <strong>該当する発車便がありません</strong>
+              <div>運行条件（平日/土日祝）や時刻を見直すか、「始発から全便」をお試しください。</div>
+            </div>
+          `;
+          return;
+        }
+
+        const nowMin = getNowMinutes();
+        const visible = filtered.slice(0, state.showLimit);
+        const nextIdx = visible.findIndex((it) => it.depMin >= nowMin);
+        if (els.btnJumpNext) {
+          els.btnJumpNext.style.display = nextIdx !== -1 ? 'inline-flex' : 'none';
+        }
+
+        els.resultList.innerHTML = visible.map((item, idx) =>
+          renderDirectCard(item, {
+            idx,
+            isNext: idx === nextIdx,
+            isPast: item.depMin < nowMin,
+            remainMin: item.depMin - nowMin,
+            isBoardMode: true
+          })
+        ).join('');
+
+        bindSpeechButtons(visible);
       }
 
       function findDirectTrips(trips, fromId, toId, minDep) {
@@ -2177,10 +2790,40 @@
       // ============================================================
       // 検索結果レンダリング
       // ============================================================
-      function renderResults(items, directCount, transferCount, usedExtendedWait) {
+      function bindSpeechButtons(visibleItems) {
+        els.resultList.querySelectorAll('.speech-btn[data-card-idx]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const idx = Number(btn.dataset.cardIdx);
+            const item = visibleItems[idx];
+            if (!item) return;
+            const text = buildSpeechScript(item);
+            const box = document.getElementById(`speechBox_${idx}`);
+            if (box) {
+              box.textContent = `🗣️「${text}」`;
+              box.classList.toggle('open');
+            }
+            const ok = await copyTextToClipboard(text);
+            if (ok) {
+              const orig = btn.textContent;
+              btn.textContent = '✓ コピー済';
+              btn.classList.add('copied');
+              setTimeout(() => {
+                btn.textContent = orig;
+                btn.classList.remove('copied');
+              }, 1600);
+            }
+          });
+        });
+      }
+
+      function renderResults(items, directCount, transferCount, usedExtendedWait, isArrivalMode = false) {
         const fromName = (state.stopMap.get(state.fromStopId) || {}).name || '';
         const toName = (state.stopMap.get(state.toStopId) || {}).name || '';
-        const timeLabel = state.allDay ? '始発から全便' : `${formatMinutesToHHMM(state.timeMinutes)}以降`;
+        const timeLabel = state.allDay
+          ? '始発から全便'
+          : (isArrivalMode
+              ? `${formatMinutesToHHMM(state.timeMinutes)}着まで逆算`
+              : `${formatMinutesToHHMM(state.timeMinutes)}以降`);
         const extNote = usedExtendedWait ? ' ※待ち90分まで自動拡張' : '';
 
         els.resultSummary.textContent =
@@ -2198,13 +2841,11 @@
           return;
         }
 
-        // 循環線の右回り・左回り自動比較バナーを更新
         updateLoopCompareBanner(items);
 
         const nowMin = getNowMinutes();
         const visible = items.slice(0, state.showLimit);
-        // 現在時刻以降で一番近い便（次の便）と、現在時刻以降で一番早く到着する便（最速着）を特定
-        const nextIdx = visible.findIndex((item) => item.depMin >= nowMin);
+        const nextIdx = isArrivalMode ? -1 : visible.findIndex((item) => item.depMin >= nowMin);
         let fastestArrMin = Infinity;
         visible.forEach((item) => {
           if (item.depMin >= nowMin && item.arrMin < fastestArrMin) {
@@ -2212,7 +2853,6 @@
           }
         });
 
-        // 所要時間の最短判定（便ごとの所要時間に差がある場合のみ「⚡ 最短」を表示）
         const durations = visible.map((it) => it.duration);
         const minDuration = Math.min(...durations);
         const maxDuration = Math.max(...durations);
@@ -2224,13 +2864,15 @@
 
         const cardsHtml = visible.map((item, idx) => {
           const isNext = idx === nextIdx;
-          const isPast = item.depMin < nowMin;
+          const isPast = !isArrivalMode && item.depMin < nowMin;
           const remainMin = item.depMin - nowMin;
           const isShortest = hasDurationDiff && item.duration === minDuration;
-          const isFastestArr = !isPast && item.arrMin === fastestArrMin;
+          const isFastestArr = !isArrivalMode && !isPast && item.arrMin === fastestArrMin;
+          const isBestArrival = isArrivalMode && idx === 0;
+          const marginBeforeArr = isArrivalMode ? (state.timeMinutes - item.arrMin) : null;
           return item.transfers === 0
-            ? renderDirectCard(item, { isNext, isPast, remainMin, isShortest, isFastestArr })
-            : renderMultiLegCard(item, { isNext, isPast, remainMin, isShortest, isFastestArr });
+            ? renderDirectCard(item, { idx, isNext, isPast, remainMin, isShortest, isFastestArr, isBestArrival, marginBeforeArr })
+            : renderMultiLegCard(item, { idx, isNext, isPast, remainMin, isShortest, isFastestArr, isBestArrival, marginBeforeArr });
         }).join('');
 
         const moreHtml = items.length > state.showLimit
@@ -2238,12 +2880,13 @@
           : '';
 
         els.resultList.innerHTML = cardsHtml + moreHtml;
+        bindSpeechButtons(visible);
 
         const btnMore = document.getElementById('btnShowMore');
         if (btnMore) {
           btnMore.addEventListener('click', () => {
             state.showLimit += 10;
-            renderResults(items, directCount, transferCount, usedExtendedWait);
+            renderResults(items, directCount, transferCount, usedExtendedWait, isArrivalMode);
           });
         }
       }
@@ -2349,12 +2992,17 @@
         const pdfLink = route.pdf_file
           ? `<a class="pdf-mini-link" href="${escapeHtml(buildPdfUrl(route.pdf_file))}" target="_blank" rel="noopener">📄 原紙PDF (${escapeHtml(route.pdf_file)})</a>`
           : '<span></span>';
-        const stateCls = opts.isNext ? 'is-next' : (opts.isPast ? 'is-past' : '');
+        const stateCls = (opts.isNext || opts.isBestArrival) ? 'is-next' : (opts.isPast ? 'is-past' : '');
         const nextBadge = opts.isNext ? `<span class="next-badge">🟢 次の便（${escapeHtml(formatRemainLabel(opts.remainMin))}）</span>` : '';
+        const bestArrBadge = opts.isBestArrival
+          ? `<span class="best-arr-badge">🎯 おすすめ（${opts.marginBeforeArr}分前着）</span>`
+          : '';
         const fastestBadge = opts.isFastestArr ? '<span class="fast-badge">🏁 最速着</span>' : '';
         const shortestBadge = opts.isShortest ? '<span class="short-badge">⚡ 最短</span>' : '';
         const loopBadge = renderLoopDirectionBadge(route);
         const accordionHtml = renderStopsAccordion(item.legs[0]);
+        const cardIdx = opts.idx !== undefined ? opts.idx : '';
+        const typeLabel = opts.isBoardMode ? '発車標' : '直通';
 
         return `
           <article ${opts.isNext ? 'id="nextTripCard"' : ''} class="trip-card ${stateCls}">
@@ -2366,10 +3014,11 @@
                 <span class="duration-badge">${item.duration}分</span>
               </div>
               <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+                ${bestArrBadge}
                 ${nextBadge}
                 ${fastestBadge}
                 ${shortestBadge}
-                <span class="type-badge direct">直通</span>
+                <span class="type-badge direct">${typeLabel}</span>
               </div>
             </div>
 
@@ -2382,7 +3031,7 @@
               </div>
               <div class="endpoint-row">
                 <span class="ep-time">${escapeHtml(arr)}着</span>
-                <span class="ep-tag arr">降車</span>
+                <span class="ep-tag arr">${opts.isBoardMode ? '終着' : '降車'}</span>
                 <span class="ep-stop">${escapeHtml(toStopName)}</span>
               </div>
             </div>
@@ -2396,9 +3045,10 @@
 
             ${accordionHtml}
             ${noteHtml}
+            <div id="speechBox_${cardIdx}" class="speech-box"></div>
 
             <div class="card-footer">
-              <span class="meta-info">便ID: ${escapeHtml(trip.trip_id)}</span>
+              <button type="button" class="speech-btn" data-card-idx="${cardIdx}">🗣️ 案内文コピー</button>
               ${pdfLink}
             </div>
           </article>
@@ -2418,10 +3068,14 @@
         const hubNames = item.hubs.map((h) => h.name).join('・');
         const badgeCls = item.transfers >= 2 ? 'transfer2' : 'transfer';
         const cardCls = item.transfers >= 2 ? 'transfer2' : 'transfer';
-        const stateCls = opts.isNext ? 'is-next' : (opts.isPast ? 'is-past' : '');
+        const stateCls = (opts.isNext || opts.isBestArrival) ? 'is-next' : (opts.isPast ? 'is-past' : '');
         const nextBadge = opts.isNext ? `<span class="next-badge">🟢 次の便（${escapeHtml(formatRemainLabel(opts.remainMin))}）</span>` : '';
+        const bestArrBadge = opts.isBestArrival
+          ? `<span class="best-arr-badge">🎯 おすすめ（${opts.marginBeforeArr}分前着）</span>`
+          : '';
         const fastestBadge = opts.isFastestArr ? '<span class="fast-badge">🏁 最速着</span>' : '';
         const shortestBadge = opts.isShortest ? '<span class="short-badge">⚡ 最短</span>' : '';
+        const cardIdx = opts.idx !== undefined ? opts.idx : '';
         const longWaitHtml = item.longWait
           ? '<span class="wait-warn-badge">⏳ 待ち時間長め</span>'
           : '';
@@ -2507,6 +3161,7 @@
                 <span class="duration-badge">${item.duration}分</span>
               </div>
               <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+                ${bestArrBadge}
                 ${nextBadge}
                 ${fastestBadge}
                 ${shortestBadge}
@@ -2518,9 +3173,11 @@
 
             ${timelineHtml}
             ${noteHtml}
+            <div id="speechBox_${cardIdx}" class="speech-box"></div>
 
             <div class="card-footer">
-              ${pdfLinks.join(' ')}
+              <button type="button" class="speech-btn" data-card-idx="${cardIdx}">🗣️ 案内文コピー</button>
+              <div style="display:flex;gap:8px;align-items:center;">${pdfLinks.join(' ')}</div>
             </div>
           </article>
         `;
