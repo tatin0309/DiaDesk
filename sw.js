@@ -3,7 +3,7 @@
  * 完全オフライン動作・爆速起動のためのキャッシュ制御スクリプト
  */
 
-const CACHE_NAME = 'diadesk-cache-v1.5.3';
+const CACHE_NAME = 'diadesk-cache-v1.6.0';
 
 // 事前キャッシュするコア資産
 const CORE_ASSETS = [
@@ -46,10 +46,18 @@ self.addEventListener('fetch', (event) => {
   // 同一オリジン以外は対象外
   if (url.origin !== self.location.origin) return;
 
-  // timetable.json はネットワーク優先（失敗時はキャッシュ）で最新ダイヤを反映しやすくする
-  if (url.pathname.endsWith('/data/timetable.json')) {
+  // HTML（ナビゲーション）・timetable.json・manifest.json はネットワーク優先（オフライン時のみキャッシュ）
+  // → オンライン時は常に最新アプリ・最新ダイヤへ自動更新される
+  const isNetworkFirst =
+    req.mode === 'navigate' ||
+    url.pathname.endsWith('/') ||
+    url.pathname.endsWith('/index.html') ||
+    url.pathname.endsWith('/data/timetable.json') ||
+    url.pathname.endsWith('/manifest.json');
+
+  if (isNetworkFirst) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' })
         .then((networkRes) => {
           if (networkRes && networkRes.ok) {
             const clone = networkRes.clone();
@@ -57,12 +65,12 @@ self.addEventListener('fetch', (event) => {
           }
           return networkRes;
         })
-        .catch(() => caches.match(req))
+        .catch(() => caches.match(req).then((res) => res || caches.match('./index.html')))
     );
     return;
   }
 
-  // その他の資産（HTML・manifest・原紙PDF等）はキャッシュ優先＋動的キャッシュ
+  // その他の資産（原紙PDF等）はキャッシュ優先＋動的キャッシュ
   event.respondWith(
     caches.match(req).then((cachedRes) => {
       if (cachedRes) {

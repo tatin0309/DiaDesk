@@ -1787,7 +1787,8 @@
         window.addEventListener('online', updateNetworkBadge);
         window.addEventListener('offline', updateNetworkBadge);
 
-        // 初期時刻・曜日トグル・祝日バナー反映
+        // 初期時刻・保存済みトグル・曜日トグル・祝日バナー反映
+        state.sukawaSuspended = loadSukawaSuspended();
         els.searchTime.value = formatMinutesToHHMM(state.timeMinutes);
         const holidayName = getTodayHolidayName();
         if (holidayName && els.holidayBanner) {
@@ -1838,7 +1839,10 @@
 
       function registerServiceWorker() {
         if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-          navigator.serviceWorker.register('./sw.js').catch(() => {
+          navigator.serviceWorker.register('./sw.js').then((reg) => {
+            // 起動時にバックグラウンドで最新版を確認
+            if (reg && reg.update) reg.update().catch(() => {});
+          }).catch(() => {
             // 登録失敗時もアプリ本体は動作継続
           });
         }
