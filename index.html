@@ -1582,6 +1582,173 @@
       white-space: nowrap;
     }
 
+    .return-trip-btn {
+      border: 1px solid #93c5fd;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .return-trip-btn:active {
+      background: #dbeafe;
+    }
+
+    .return-bar {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      background: #eff6ff;
+      border: 1.5px solid #93c5fd;
+      border-radius: 12px;
+      padding: 9px 11px;
+      margin-bottom: 10px;
+    }
+
+    .return-bar.show {
+      display: flex;
+    }
+
+    .return-bar-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      font-weight: 800;
+      color: #1e40af;
+    }
+
+    .return-back-btn {
+      border: 1px solid #60a5fa;
+      background: #ffffff;
+      color: #1d4ed8;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .return-stay-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .return-stay-chip {
+      border: 1px solid #bfdbfe;
+      background: #ffffff;
+      color: #1e40af;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .return-stay-chip.active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+    }
+
+    .pass-expiry-box {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 12px;
+      padding: 9px 11px;
+      margin-bottom: 10px;
+    }
+
+    .pass-expiry-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 7px;
+    }
+
+    .pass-expiry-date {
+      border: 1.5px solid #7dd3fc;
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .pass-expiry-quick {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .pass-expiry-chip {
+      border: 1px solid #7dd3fc;
+      background: #ffffff;
+      color: #0369a1;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .pass-expiry-chip.active {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #0284c7;
+    }
+
+    .pass-expiry-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .pass-expiry-pill {
+      background: #ffffff;
+      border: 1px solid #e0f2fe;
+      border-radius: 8px;
+      padding: 5px 4px;
+      text-align: center;
+    }
+
+    .pass-expiry-pill-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .pass-expiry-pill-val {
+      font-size: 11px;
+      font-weight: 800;
+      color: #0369a1;
+      margin-top: 1px;
+      white-space: nowrap;
+    }
+
+    .pass-cell-exp {
+      font-size: 10px;
+      font-weight: 700;
+      color: #0369a1;
+      margin-top: 2px;
+    }
+
+    .pass-cell.is-picked .pass-cell-exp {
+      color: #d1fae5;
+    }
+
     /* ===== 運賃バッジ・定期料金計算モーダル ===== */
     .fare-badge {
       display: inline-flex;
@@ -2047,6 +2214,9 @@
       </div>
     </div>
 
+    <!-- 帰り便確認モードバー（検索結果カードから遷移時） -->
+    <div id="returnBar" class="return-bar" role="status"></div>
+
     <!-- 自分用・現場カンペメモ自動表示バナー -->
     <div id="memoBanner" class="memo-banner" role="status"></div>
 
@@ -2111,6 +2281,19 @@
             </div>
           </div>
           <div id="passCompareArea"></div>
+        </div>
+
+        <div id="passExpiryBox" class="pass-expiry-box">
+          <div class="pass-expiry-head">
+            <label for="passStartDate" style="font-size:12px;font-weight:800;color:#0369a1;">📅 有効開始日</label>
+            <input type="date" id="passStartDate" class="pass-expiry-date" aria-label="定期券の有効開始日">
+            <div class="pass-expiry-quick">
+              <button type="button" class="pass-expiry-chip" data-start-preset="today">今日</button>
+              <button type="button" class="pass-expiry-chip" data-start-preset="tomorrow">明日</button>
+              <button type="button" class="pass-expiry-chip" data-start-preset="nextMonth1">来月1日</button>
+            </div>
+          </div>
+          <div id="passExpirySummary" class="pass-expiry-grid"></div>
         </div>
 
         <div id="passResultArea"></div>
@@ -2293,6 +2476,8 @@
         routeMap: new Map(),
         loopOnlyStopIds: new Set(),
         lastSearchPassSpec: null,
+        returnContext: null,
+        passStartDate: '',
         calendar: isTodayHoliday() ? 'holiday' : 'weekday',
         schoolHoliday: false,
         sukawaSuspended: loadSukawaSuspended(),
@@ -2349,6 +2534,7 @@
         btnTopPass: document.getElementById('btnTopPass'),
         btnJumpNext: document.getElementById('btnJumpNext'),
         holidayBanner: document.getElementById('holidayBanner'),
+        returnBar: document.getElementById('returnBar'),
         memoBanner: document.getElementById('memoBanner'),
         boardFilterBar: document.getElementById('boardFilterBar'),
         loopCompareBanner: document.getElementById('loopCompareBanner'),
@@ -2379,6 +2565,8 @@
         passWarnBanner: document.getElementById('passWarnBanner'),
         passFareInput: document.getElementById('passFareInput'),
         passQuickRow: document.getElementById('passQuickRow'),
+        passStartDate: document.getElementById('passStartDate'),
+        passExpirySummary: document.getElementById('passExpirySummary'),
         passResultArea: document.getElementById('passResultArea'),
         passModeSingle: document.getElementById('passModeSingle'),
         passModeCross: document.getElementById('passModeCross'),
@@ -2467,6 +2655,7 @@
         // 初期時刻・保存済みトグル・曜日トグル・祝日バナー反映
         state.sukawaSuspended = loadSukawaSuspended();
         els.searchTime.value = formatMinutesToHHMM(state.timeMinutes);
+        initPassStartDate();
         const holidayName = getTodayHolidayName();
         if (holidayName && els.holidayBanner) {
           els.holidayBanner.textContent = `🎌 本日は祝日（${holidayName}）です — 土日祝ダイヤを自動適用中`;
@@ -2666,6 +2855,7 @@
 
         // 逆方向ボタン（⇅）
         els.swapBtn.addEventListener('click', () => {
+          clearReturnContext();
           const prevFromId = state.fromStopId;
           const prevToId = state.toStopId;
           const prevFromVal = els.fromInput.value;
@@ -2684,6 +2874,7 @@
         // 検索結果・入力欄ワンタップリセットボタン
         if (els.resetSearchBtn) {
           els.resetSearchBtn.addEventListener('click', () => {
+            clearReturnContext();
             state.fromStopId = '';
             state.toStopId = '';
             state.boardFilter = 'ALL';
@@ -2852,6 +3043,33 @@
             syncPassQuickChips(val);
           });
         }
+        if (els.passStartDate) {
+          els.passStartDate.addEventListener('change', () => {
+            state.passStartDate = els.passStartDate.value || getLocalYmd(new Date());
+            renderPassExpirySummary();
+            syncPassExpiryChips();
+            rerenderActivePassResult();
+          });
+        }
+        document.querySelectorAll('.pass-expiry-chip[data-start-preset]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const preset = btn.dataset.startPreset;
+            const now = new Date();
+            let dt;
+            if (preset === 'tomorrow') {
+              dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+            } else if (preset === 'nextMonth1') {
+              dt = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+            } else {
+              dt = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            }
+            state.passStartDate = getLocalYmd(dt);
+            if (els.passStartDate) els.passStartDate.value = state.passStartDate;
+            renderPassExpirySummary();
+            syncPassExpiryChips();
+            rerenderActivePassResult();
+          });
+        });
         if (els.passModeSingle) {
           els.passModeSingle.addEventListener('click', () => setPassModalMode('single'));
         }
@@ -2970,6 +3188,7 @@
       }
 
       function selectStop(field, stopId, triggerSearch) {
+        clearReturnContext();
         const stop = state.stopMap.get(stopId);
         if (!stop) return;
         if (field === 'from') {
@@ -3495,6 +3714,80 @@
         return Math.ceil(f / 20) * 10;
       }
 
+      // ============================================================
+      // 定期券 有効期間（終了日）計算ヘルパー
+      // ============================================================
+      function getLocalYmd(dt) {
+        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      }
+
+      // バス定期の標準計算：月初(1日)開始→(months-1)ヶ月後の月末、2日以降開始→monthsヶ月後の前日（存在しない日はその月末）
+      function calcPassEndDate(startYmd, months) {
+        if (!startYmd || !/^\d{4}-\d{2}-\d{2}$/.test(startYmd)) return null;
+        const [y, m, d] = startYmd.split('-').map(Number);
+        if (d === 1) {
+          const prevMonthIdx = (m - 1) + months - 1;
+          const py = y + Math.floor(prevMonthIdx / 12);
+          const pm = (prevMonthIdx % 12) + 1;
+          const ld = new Date(py, pm, 0).getDate();
+          return new Date(py, pm - 1, ld);
+        }
+        const targetMonthIdx = (m - 1) + months;
+        const ey = y + Math.floor(targetMonthIdx / 12);
+        const em = (targetMonthIdx % 12) + 1;
+        const lastDay = new Date(ey, em, 0).getDate();
+        return new Date(ey, em - 1, Math.min(d - 1, lastDay));
+      }
+
+      function formatPassEndShort(startYmd, months, includeDow = false) {
+        const endDt = calcPassEndDate(startYmd, months);
+        if (!endDt) return '';
+        const startYear = Number(startYmd.split('-')[0]);
+        const dows = ['日', '月', '火', '水', '木', '金', '土'];
+        const yPart = endDt.getFullYear() !== startYear ? `${endDt.getFullYear()}/` : '';
+        const mdPart = `${endDt.getMonth() + 1}/${endDt.getDate()}`;
+        const dowPart = includeDow ? `(${dows[endDt.getDay()]})` : '';
+        return `〜${yPart}${mdPart}${dowPart}`;
+      }
+
+      function initPassStartDate() {
+        state.passStartDate = getLocalYmd(new Date());
+        if (els.passStartDate) els.passStartDate.value = state.passStartDate;
+        renderPassExpirySummary();
+        syncPassExpiryChips();
+      }
+
+      function syncPassExpiryChips() {
+        const now = new Date();
+        const map = {
+          today: getLocalYmd(now),
+          tomorrow: getLocalYmd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)),
+          nextMonth1: getLocalYmd(new Date(now.getFullYear(), now.getMonth() + 1, 1))
+        };
+        document.querySelectorAll('.pass-expiry-chip[data-start-preset]').forEach((btn) => {
+          btn.classList.toggle('active', map[btn.dataset.startPreset] === state.passStartDate);
+        });
+      }
+
+      function renderPassExpirySummary() {
+        if (!els.passExpirySummary || !state.passStartDate) return;
+        const periods = [1, 3, 6, 12];
+        els.passExpirySummary.innerHTML = periods.map((m) => `
+          <div class="pass-expiry-pill">
+            <div class="pass-expiry-pill-label">${m}ヶ月</div>
+            <div class="pass-expiry-pill-val">${escapeHtml(formatPassEndShort(state.passStartDate, m, true))}</div>
+          </div>
+        `).join('');
+      }
+
+      function rerenderActivePassResult() {
+        if (els.passModeCross && els.passModeCross.classList.contains('active')) {
+          renderCrossPassComparison();
+        } else {
+          renderPassCalculation(Number(els.passFareInput && els.passFareInput.value) || 190);
+        }
+      }
+
       function initPassQuickChips() {
         if (!els.passQuickRow) return;
         const presets = [190, 240, 270, 310, 350, 370, 410, 460, 540, 630, 720, 900, 1000, 1200];
@@ -3531,6 +3824,11 @@
 
         const childFare = calcChildFare(fareYen);
         const roundFare = Number(fareYen) * 2;
+        const exp1 = formatPassEndShort(state.passStartDate, 1);
+        const exp3 = formatPassEndShort(state.passStartDate, 3);
+        const exp6 = formatPassEndShort(state.passStartDate, 6);
+        const exp12 = formatPassEndShort(state.passStartDate, 12);
+        const expTag = (txt) => txt ? `<div class="pass-cell-exp">${escapeHtml(txt)}</div>` : '';
 
         els.passResultArea.innerHTML = `
           <div class="pass-section-card" style="background:#f8fafc;">
@@ -3544,50 +3842,50 @@
           <div class="pass-section-card">
             <div class="pass-section-title"><span>通勤定期</span>${badge}</div>
             <div class="pass-grid cols-3">
-              <div class="pass-cell"><div class="pass-cell-label">1ヶ月</div><div class="pass-cell-val">${formatYen(res.commute[0])}</div></div>
-              <div class="pass-cell"><div class="pass-cell-label">3ヶ月</div><div class="pass-cell-val">${formatYen(res.commute[1])}</div></div>
-              <div class="pass-cell"><div class="pass-cell-label">6ヶ月</div><div class="pass-cell-val">${formatYen(res.commute[2])}</div></div>
+              <div class="pass-cell"><div class="pass-cell-label">1ヶ月</div><div class="pass-cell-val">${formatYen(res.commute[0])}</div>${expTag(exp1)}</div>
+              <div class="pass-cell"><div class="pass-cell-label">3ヶ月</div><div class="pass-cell-val">${formatYen(res.commute[1])}</div>${expTag(exp3)}</div>
+              <div class="pass-cell"><div class="pass-cell-label">6ヶ月</div><div class="pass-cell-val">${formatYen(res.commute[2])}</div>${expTag(exp6)}</div>
             </div>
           </div>
           <div class="pass-section-card">
             <div class="pass-section-title"><span>通学定期（大人）</span><span style="font-size:11px;color:#64748b;">${fareYen >= 910 ? '910円以上計算' : '通常計算'}</span></div>
             <div class="pass-grid">
-              <div class="pass-cell"><div class="pass-cell-label">1ヶ月</div><div class="pass-cell-val">${formatYen(res.student[0])}</div></div>
-              <div class="pass-cell"><div class="pass-cell-label">3ヶ月</div><div class="pass-cell-val">${formatYen(res.student[1])}</div></div>
-              <div class="pass-cell"><div class="pass-cell-label">6ヶ月</div><div class="pass-cell-val">${formatYen(res.student[2])}</div></div>
-              <div class="pass-cell"><div class="pass-cell-label">12ヶ月</div><div class="pass-cell-val">${formatYen(res.student[3])}</div></div>
+              <div class="pass-cell"><div class="pass-cell-label">1ヶ月</div><div class="pass-cell-val">${formatYen(res.student[0])}</div>${expTag(exp1)}</div>
+              <div class="pass-cell"><div class="pass-cell-label">3ヶ月</div><div class="pass-cell-val">${formatYen(res.student[1])}</div>${expTag(exp3)}</div>
+              <div class="pass-cell"><div class="pass-cell-label">6ヶ月</div><div class="pass-cell-val">${formatYen(res.student[2])}</div>${expTag(exp6)}</div>
+              <div class="pass-cell"><div class="pass-cell-label">12ヶ月</div><div class="pass-cell-val">${formatYen(res.student[3])}</div>${expTag(exp12)}</div>
             </div>
             <div style="font-size:11px;font-weight:800;color:var(--text-sub);margin:8px 0 4px;">通学片道（1ヶ月・3ヶ月）</div>
             <div class="pass-grid">
-              <div class="pass-cell"><div class="pass-cell-label">1ヶ月</div><div class="pass-cell-val">${formatYen(res.student_oneway[0])}</div></div>
-              <div class="pass-cell"><div class="pass-cell-label">3ヶ月</div><div class="pass-cell-val">${formatYen(res.student_oneway[1])}</div></div>
+              <div class="pass-cell"><div class="pass-cell-label">1ヶ月</div><div class="pass-cell-val">${formatYen(res.student_oneway[0])}</div>${expTag(exp1)}</div>
+              <div class="pass-cell"><div class="pass-cell-label">3ヶ月</div><div class="pass-cell-val">${formatYen(res.student_oneway[1])}</div>${expTag(exp3)}</div>
             </div>
           </div>
           <div class="pass-section-card">
             <div class="pass-section-title"><span>通学定期（小児）</span></div>
             <div class="pass-grid">
-              <div class="pass-cell"><div class="pass-cell-label">1ヶ月</div><div class="pass-cell-val">${formatYen(res.child_student[0])}</div></div>
-              <div class="pass-cell"><div class="pass-cell-label">3ヶ月</div><div class="pass-cell-val">${formatYen(res.child_student[1])}</div></div>
-              <div class="pass-cell"><div class="pass-cell-label">6ヶ月</div><div class="pass-cell-val">${formatYen(res.child_student[2])}</div></div>
-              <div class="pass-cell"><div class="pass-cell-label">12ヶ月</div><div class="pass-cell-val">${formatYen(res.child_student[3])}</div></div>
+              <div class="pass-cell"><div class="pass-cell-label">1ヶ月</div><div class="pass-cell-val">${formatYen(res.child_student[0])}</div>${expTag(exp1)}</div>
+              <div class="pass-cell"><div class="pass-cell-label">3ヶ月</div><div class="pass-cell-val">${formatYen(res.child_student[1])}</div>${expTag(exp3)}</div>
+              <div class="pass-cell"><div class="pass-cell-label">6ヶ月</div><div class="pass-cell-val">${formatYen(res.child_student[2])}</div>${expTag(exp6)}</div>
+              <div class="pass-cell"><div class="pass-cell-label">12ヶ月</div><div class="pass-cell-val">${formatYen(res.child_student[3])}</div>${expTag(exp12)}</div>
             </div>
           </div>
           <div class="pass-section-card" style="border-color:#93c5fd;background:#f8fbff;">
             <div class="pass-section-title"><span>♿ 障害者割引（3割引・1/3ヶ月のみ）</span><span style="font-size:11px;color:#1d4ed8;">介護人含</span></div>
             <div style="font-size:11px;font-weight:800;color:var(--text-sub);margin-bottom:4px;">身障者並介護人（通勤・通学介護人含）</div>
             <div class="pass-grid" style="margin-bottom:8px;">
-              <div class="pass-cell"><div class="pass-cell-label">1ヶ月</div><div class="pass-cell-val">${formatYen(res.disabled_commute[0])}</div></div>
-              <div class="pass-cell"><div class="pass-cell-label">3ヶ月</div><div class="pass-cell-val">${formatYen(res.disabled_commute[1])}</div></div>
+              <div class="pass-cell"><div class="pass-cell-label">1ヶ月</div><div class="pass-cell-val">${formatYen(res.disabled_commute[0])}</div>${expTag(exp1)}</div>
+              <div class="pass-cell"><div class="pass-cell-label">3ヶ月</div><div class="pass-cell-val">${formatYen(res.disabled_commute[1])}</div>${expTag(exp3)}</div>
             </div>
             <div style="font-size:11px;font-weight:800;color:var(--text-sub);margin-bottom:4px;">通学身障者</div>
             <div class="pass-grid" style="margin-bottom:8px;">
-              <div class="pass-cell"><div class="pass-cell-label">1ヶ月</div><div class="pass-cell-val">${formatYen(res.disabled_student[0])}</div></div>
-              <div class="pass-cell"><div class="pass-cell-label">3ヶ月</div><div class="pass-cell-val">${formatYen(res.disabled_student[1])}</div></div>
+              <div class="pass-cell"><div class="pass-cell-label">1ヶ月</div><div class="pass-cell-val">${formatYen(res.disabled_student[0])}</div>${expTag(exp1)}</div>
+              <div class="pass-cell"><div class="pass-cell-label">3ヶ月</div><div class="pass-cell-val">${formatYen(res.disabled_student[1])}</div>${expTag(exp3)}</div>
             </div>
             <div style="font-size:11px;font-weight:800;color:var(--text-sub);margin-bottom:4px;">通学身障者片道</div>
             <div class="pass-grid">
-              <div class="pass-cell"><div class="pass-cell-label">1ヶ月</div><div class="pass-cell-val">${formatYen(res.disabled_student_oneway[0])}</div></div>
-              <div class="pass-cell"><div class="pass-cell-label">3ヶ月</div><div class="pass-cell-val">${formatYen(res.disabled_student_oneway[1])}</div></div>
+              <div class="pass-cell"><div class="pass-cell-label">1ヶ月</div><div class="pass-cell-val">${formatYen(res.disabled_student_oneway[0])}</div>${expTag(exp1)}</div>
+              <div class="pass-cell"><div class="pass-cell-label">3ヶ月</div><div class="pass-cell-val">${formatYen(res.disabled_student_oneway[1])}</div>${expTag(exp3)}</div>
             </div>
           </div>
         `;
@@ -4311,6 +4609,124 @@
       }
 
       // ============================================================
+      // 帰り便確認モード（到着時刻＋滞在時間でワンタップ逆方向検索）
+      // ============================================================
+      function clearReturnContext() {
+        state.returnContext = null;
+        if (els.returnBar) {
+          els.returnBar.classList.remove('show');
+          els.returnBar.innerHTML = '';
+        }
+      }
+
+      function renderReturnBar() {
+        const ctx = state.returnContext;
+        if (!els.returnBar) return;
+        if (!ctx) {
+          els.returnBar.classList.remove('show');
+          els.returnBar.innerHTML = '';
+          return;
+        }
+        const stays = [0, 30, 60, 90, 120];
+        const chipsHtml = stays.map((m) => {
+          const lbl = m === 0 ? 'すぐ(+0分)' : `+${m}分`;
+          return `<button type="button" class="return-stay-chip ${ctx.stayMin === m ? 'active' : ''}" data-stay-min="${m}">${lbl}</button>`;
+        }).join('');
+        els.returnBar.innerHTML = `
+          <div class="return-bar-top">
+            <span>↩ 帰り便確認（${escapeHtml(ctx.arrStopName)} ${escapeHtml(formatMinutesToHHMM(ctx.baseArrMin))}着 ＋ 滞在${ctx.stayMin}分）</span>
+            <button type="button" id="btnRestoreOutbound" class="return-back-btn">← 元の行きへ戻す</button>
+          </div>
+          <div class="return-stay-row">
+            <span style="font-size:11px;font-weight:800;color:#1e40af;">滞在時間:</span>
+            ${chipsHtml}
+          </div>
+        `;
+        els.returnBar.classList.add('show');
+
+        els.returnBar.querySelectorAll('.return-stay-chip[data-stay-min]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const stay = Number(btn.dataset.stayMin) || 0;
+            state.returnContext.stayMin = stay;
+            state.timeMode = 'dep';
+            state.allDay = false;
+            state.isNowTime = false;
+            state.timeMinutes = Math.min(23 * 60 + 59, state.returnContext.baseArrMin + stay);
+            state.showLimit = 10;
+            els.searchTime.value = formatMinutesToHHMM(state.timeMinutes);
+            syncConditionUI();
+            renderReturnBar();
+            runSearch();
+          });
+        });
+
+        const backBtn = document.getElementById('btnRestoreOutbound');
+        if (backBtn) {
+          backBtn.addEventListener('click', () => {
+            const orig = state.returnContext && state.returnContext.outbound;
+            clearReturnContext();
+            if (!orig) return;
+            const fromStop = state.stopMap.get(orig.fromStopId);
+            const toStop = state.stopMap.get(orig.toStopId);
+            state.fromStopId = orig.fromStopId;
+            state.toStopId = orig.toStopId;
+            els.fromInput.value = fromStop ? fromStop.name : '';
+            els.toInput.value = toStop ? toStop.name : '';
+            els.clearFrom.classList.toggle('show', Boolean(els.fromInput.value));
+            els.clearTo.classList.toggle('show', Boolean(els.toInput.value));
+            state.timeMode = orig.timeMode;
+            state.allDay = orig.allDay;
+            state.isNowTime = orig.isNowTime;
+            state.timeMinutes = orig.timeMinutes;
+            state.showLimit = 10;
+            els.searchTime.value = formatMinutesToHHMM(state.timeMinutes);
+            syncConditionUI();
+            runSearch();
+          });
+        }
+      }
+
+      function openReturnTripSearch(fromId, toId, baseArrMin, arrStopName) {
+        if (!fromId || !toId || fromId === toId) return;
+        const outbound = state.returnContext
+          ? state.returnContext.outbound
+          : {
+              fromStopId: state.fromStopId,
+              toStopId: state.toStopId,
+              timeMode: state.timeMode,
+              allDay: state.allDay,
+              isNowTime: state.isNowTime,
+              timeMinutes: state.timeMinutes
+            };
+        const fromStop = state.stopMap.get(fromId);
+        const toStop = state.stopMap.get(toId);
+        if (!fromStop || !toStop) return;
+
+        state.fromStopId = fromId;
+        state.toStopId = toId;
+        els.fromInput.value = fromStop.name;
+        els.toInput.value = toStop.name;
+        els.clearFrom.classList.add('show');
+        els.clearTo.classList.add('show');
+        state.timeMode = 'dep';
+        state.allDay = false;
+        state.isNowTime = false;
+        state.timeMinutes = Math.min(23 * 60 + 59, baseArrMin);
+        state.showLimit = 10;
+        els.searchTime.value = formatMinutesToHHMM(state.timeMinutes);
+        state.returnContext = {
+          baseArrMin,
+          stayMin: 0,
+          arrStopName: arrStopName || fromStop.name,
+          outbound
+        };
+        syncConditionUI();
+        renderReturnBar();
+        runSearch();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // ============================================================
       // 検索結果レンダリング
       // ============================================================
       function bindSpeechButtons(visibleItems) {
@@ -4352,6 +4768,17 @@
               Number(btn.dataset.f2),
               Number(btn.dataset.km2),
               btn.dataset.passLabel || ''
+            );
+          });
+        });
+
+        els.resultList.querySelectorAll('.return-trip-btn[data-return-from]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            openReturnTripSearch(
+              btn.dataset.returnFrom,
+              btn.dataset.returnTo,
+              Number(btn.dataset.returnArr),
+              btn.dataset.returnStopName || ''
             );
           });
         });
@@ -4567,6 +4994,10 @@
           }
         }
 
+        const returnBtnHtml = !opts.isBoardMode
+          ? `<button type="button" class="return-trip-btn" data-return-from="${escapeHtml(toRec.stop_id)}" data-return-to="${escapeHtml(fromRec.stop_id)}" data-return-arr="${item.arrMin}" data-return-stop-name="${escapeHtml(toStopName)}">↩ 帰り便</button>`
+          : '';
+
         return `
           <article ${opts.isNext ? 'id="nextTripCard"' : ''} class="trip-card ${stateCls}">
             <div class="card-top">
@@ -4612,8 +5043,9 @@
             <div id="speechBox_${cardIdx}" class="speech-box"></div>
 
             <div class="card-footer">
-              <div style="display:flex;gap:6px;align-items:center;">
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                 <button type="button" class="speech-btn" data-card-idx="${cardIdx}">🗣️ 案内文コピー</button>
+                ${returnBtnHtml}
                 ${passBtnHtml}
               </div>
               ${pdfLink}
@@ -4764,6 +5196,7 @@
             <div class="card-footer">
               <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                 <button type="button" class="speech-btn" data-card-idx="${cardIdx}">🗣️ 案内文コピー</button>
+                <button type="button" class="return-trip-btn" data-return-from="${escapeHtml(lastLeg.toRec.stop_id)}" data-return-to="${escapeHtml(firstLeg.fromRec.stop_id)}" data-return-arr="${item.arrMin}" data-return-stop-name="${escapeHtml(finalName)}">↩ 帰り便</button>
                 ${(() => {
                   const blocked = getLoopOnlyStopNames([firstLeg.fromRec.stop_id, lastLeg.toRec.stop_id]);
                   if (blocked.length > 0) {
