@@ -1,4 +1,4 @@
-﻿# DiaDesk Local HTTP Server | Author: 岩手県交通一関営業所 高橋伸也
+# DiaDesk Local HTTP Server | Author: 岩手県交通一関営業所 高橋伸也
 param(
   [int]$Port = 8000,
   [string]$Root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path

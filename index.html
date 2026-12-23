@@ -1776,7 +1776,7 @@
   <div id="pinGate" class="pin-gate" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
     <div class="pin-card">
       <div id="pinTitle" class="pin-logo">🚌 DiaDesk</div>
-      <div class="pin-desc">社内専用ツールです。<br>4桁のPINコードを入力してください。</div>
+      <div class="pin-desc">社内専用ツールです。<br>4桁のPINコードを入力してください。（1日1回）</div>
       <input type="password" id="pinInput" class="pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="••••" autocomplete="off" aria-label="PINコード">
       <button type="button" id="pinSubmit" class="pin-submit">ロック解除</button>
       <div id="pinError" class="pin-error" aria-live="polite"></div>
@@ -4397,25 +4397,28 @@
         const errorEl = document.getElementById('pinError');
         const lockBtn = document.getElementById('btnLockApp');
 
-        // 手動ロックボタン
-        if (lockBtn) {
-          lockBtn.addEventListener('click', () => {
-            try { localStorage.removeItem(AUTH_STORAGE_KEY); } catch (_) {}
-            input.value = '';
-            errorEl.textContent = '';
-            gate.classList.remove('hidden');
-            input.focus();
-          });
-        }
+        const getTodayAuthToken = () => {
+          const now = new Date();
+          const y = now.getFullYear();
+          const m = String(now.getMonth() + 1).padStart(2, '0');
+          const d = String(now.getDate()).padStart(2, '0');
+          return `${EXPECTED_PIN_HASH}@${y}-${m}-${d}`;
+        };
 
-        // すでに端末認証済みなら即解除して起動
-        try {
-          if (localStorage.getItem(AUTH_STORAGE_KEY) === EXPECTED_PIN_HASH) {
-            gate.classList.add('hidden');
-            onUnlocked();
-            return;
+        const isUnlockedToday = () => {
+          try {
+            return localStorage.getItem(AUTH_STORAGE_KEY) === getTodayAuthToken();
+          } catch (_) {
+            return false;
           }
-        } catch (_) {}
+        };
+
+        const showLockGate = () => {
+          input.value = '';
+          errorEl.textContent = '';
+          gate.classList.remove('hidden');
+          setTimeout(() => input.focus(), 100);
+        };
 
         const normalizePin = (raw) =>
           String(raw || '')
@@ -4431,7 +4434,7 @@
           }
           const hashed = await sha256Hex(PIN_SALT + val);
           if (hashed === EXPECTED_PIN_HASH) {
-            try { localStorage.setItem(AUTH_STORAGE_KEY, EXPECTED_PIN_HASH); } catch (_) {}
+            try { localStorage.setItem(AUTH_STORAGE_KEY, getTodayAuthToken()); } catch (_) {}
             errorEl.textContent = '';
             gate.classList.add('hidden');
             if (!initialized) {
@@ -4445,6 +4448,21 @@
           }
         };
 
+        // 手動ロックボタン
+        if (lockBtn) {
+          lockBtn.addEventListener('click', () => {
+            try { localStorage.removeItem(AUTH_STORAGE_KEY); } catch (_) {}
+            showLockGate();
+          });
+        }
+
+        // アプリを開いたまま翌日になった場合も自動で再ロック
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && !isUnlockedToday()) {
+            showLockGate();
+          }
+        });
+
         submit.addEventListener('click', verifyPin);
         input.addEventListener('keydown', (e) => {
           if (e.key === 'Enter') verifyPin();
@@ -4457,7 +4475,15 @@
             verifyPin();
           }
         });
-        setTimeout(() => input.focus(), 100);
+
+        // 本日すでに認証済みなら即解除して起動
+        if (isUnlockedToday()) {
+          initialized = true;
+          gate.classList.add('hidden');
+          onUnlocked();
+        } else {
+          setTimeout(() => input.focus(), 100);
+        }
       }
 
       // 起動（PIN認証通過後にアプリ本体を初期化）
