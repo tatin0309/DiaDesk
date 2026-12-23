@@ -4,7 +4,7 @@
  * @author 岩手県交通一関営業所 高橋伸也
  */
 
-const CACHE_NAME = 'diadesk-cache-v1.9.4';
+const CACHE_NAME = 'diadesk-cache-v1.9.5';
 
 // 事前キャッシュするコア資産
 const CORE_ASSETS = [
