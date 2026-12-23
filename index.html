@@ -1894,6 +1894,7 @@
         <div class="pass-note">
           ※ 基準賃率64円50銭（消費税10%込み）。基準運賃額910円以上（営業キロ15.1km〜）の通学定期は割引計算式が切り替わります。<br>
           ※ <strong>例外ルール：</strong>循環線のみ停車するバス停を指定した定期券は作成できません（別路線も停車するバス停は作成可能です）。<br>
+          ※ <strong>竹山バス停の注意：</strong>循環線で停車する「竹山」バス停と、一関平泉線（瀬原・平泉方面）の「竹山」バス停は設置場所が異なります。<br>
           ※ 端数処理等により原紙と±10円の差異が出る場合は、以下の原紙PDFで最終確認してください。
         </div>
         <div class="pass-pdf-links">
@@ -2784,19 +2785,34 @@
         });
       }
 
+      // システム固定の停留所注意（のりば位置の違いなど、全端末共通で自動表示）
+      const BUILTIN_STOP_NOTICES = {
+        takeyama: '循環線（一関中心市街地循環線）の「竹山」バス停と、一関平泉線（瀬原・平泉方面）の「竹山」バス停は設置場所が異なります。のりば位置にご注意ください。'
+      };
+
+      function getBuiltinStopNotices(stopIds) {
+        return Array.from(new Set((stopIds || []).filter((id) => Boolean(BUILTIN_STOP_NOTICES[id]))))
+          .map((id) => ({ id, name: getStopNameById(id), text: BUILTIN_STOP_NOTICES[id] }));
+      }
+
       function updateMemoBanner(extraStopIds = []) {
         if (!els.memoBanner) return;
         const memos = loadStopMemos();
         const checkIds = Array.from(new Set([state.fromStopId, state.toStopId, ...extraStopIds].filter(Boolean)));
-        const hits = checkIds.filter((id) => Boolean(memos[id]));
-        if (hits.length === 0) {
+        const builtinHits = getBuiltinStopNotices(checkIds);
+        const memoHits = checkIds.filter((id) => Boolean(memos[id]));
+        if (builtinHits.length === 0 && memoHits.length === 0) {
           els.memoBanner.classList.remove('show');
           els.memoBanner.innerHTML = '';
           return;
         }
-        els.memoBanner.innerHTML = hits.map((id) =>
+        const builtinHtml = builtinHits.map((n) =>
+          `<div>⚠️ <strong>${escapeHtml(n.name)}（場所注意）</strong>: ${escapeHtml(n.text)}</div>`
+        ).join('');
+        const memoHtml = memoHits.map((id) =>
           `<div>📝 <strong>${escapeHtml(getStopNameById(id))}</strong>: ${escapeHtml(memos[id])}</div>`
         ).join('');
+        els.memoBanner.innerHTML = builtinHtml + memoHtml;
         els.memoBanner.classList.add('show');
       }
 
@@ -2874,32 +2890,48 @@
 
         const key = String(f);
         const samples = state.passData && state.passData.verified_samples;
+        let base;
         if (samples && samples[key]) {
-          return { ...samples[key], exact: true };
+          base = { ...samples[key], exact: true };
+        } else {
+          // 令和7年10月1日改定 計算式（基準賃率64円50銭）
+          const c1 = f * 39;
+          const c3 = round10HalfUp(c1 * 2.85);
+          const c6 = round10HalfUp(c1 * 5.4);
+
+          const s1Raw = f <= 900 ? f * 31.35 : 28215 + (f - 900) * 11.4;
+          const s1 = round10HalfUp(s1Raw);
+          const s3 = round10HalfUp(s1Raw * 2.7);
+          const s6 = round10HalfUp((s1Raw * 90) / 19);
+          const s12 = round10HalfUp(s6 * 1.6);
+          const sOneway = round10HalfUp(s1Raw * 0.5);
+          const cs1 = round10HalfUp(s1Raw * 0.5);
+          const cs3 = round10HalfUp(s1Raw * 2.7 * 0.5);
+          const cs6 = round10HalfUp(s6 * 0.5);
+          const cs12 = round10HalfUp(s12 * 0.5);
+
+          base = {
+            commute: [c1, c3, c6],
+            student: [s1, s3, s6, s12],
+            student_oneway: sOneway,
+            child_student: [cs1, cs3, cs6, cs12],
+            exact: false
+          };
         }
 
-        // 令和7年10月1日改定 計算式（基準賃率64円50銭）
-        const c1 = f * 39;
-        const c3 = round10HalfUp(c1 * 2.85);
-        const c6 = round10HalfUp(c1 * 5.4);
-
-        const s1Raw = f <= 900 ? f * 31.35 : 28215 + (f - 900) * 11.4;
-        const s1 = round10HalfUp(s1Raw);
-        const s3 = round10HalfUp(s1Raw * 2.7);
-        const s6 = round10HalfUp((s1Raw * 90) / 19);
-        const s12 = round10HalfUp(s6 * 1.6);
-        const sOneway = round10HalfUp(s1Raw * 0.5);
-        const cs1 = round10HalfUp(s1Raw * 0.5);
-        const cs3 = round10HalfUp(s1Raw * 2.7 * 0.5);
-        const cs6 = round10HalfUp(s6 * 0.5);
-        const cs12 = round10HalfUp(s12 * 0.5);
+        // 障害者割引（原紙P6〜P10：通常1ヶ月の3割引、3ヶ月は5%引／1ヶ月・3ヶ月のみ）
+        const dc1 = round10HalfUp(base.commute[0] * 0.7);
+        const dc3 = round10HalfUp(dc1 * 2.85);
+        const ds1 = round10HalfUp(base.student[0] * 0.7);
+        const ds3 = round10HalfUp(ds1 * 2.85);
+        const dso1 = round10HalfUp(ds1 * 0.5);
+        const dso3 = round10HalfUp(ds3 * 0.5);
 
         return {
-          commute: [c1, c3, c6],
-          student: [s1, s3, s6, s12],
-          student_oneway: sOneway,
-          child_student: [cs1, cs3, cs6, cs12],
-          exact: false
+          ...base,
+          disabled_commute: [dc1, dc3],
+          disabled_student: [ds1, ds3],
+          disabled_student_oneway: [dso1, dso3]
         };
       }
 
@@ -2970,6 +3002,24 @@
               <div class="pass-cell"><div class="pass-cell-label">3ヶ月</div><div class="pass-cell-val">${formatYen(res.child_student[1])}</div></div>
               <div class="pass-cell"><div class="pass-cell-label">6ヶ月</div><div class="pass-cell-val">${formatYen(res.child_student[2])}</div></div>
               <div class="pass-cell"><div class="pass-cell-label">12ヶ月</div><div class="pass-cell-val">${formatYen(res.child_student[3])}</div></div>
+            </div>
+          </div>
+          <div class="pass-section-card" style="border-color:#93c5fd;background:#f8fbff;">
+            <div class="pass-section-title"><span>♿ 障害者割引（3割引・1/3ヶ月のみ）</span><span style="font-size:11px;color:#1d4ed8;">介護人含</span></div>
+            <div style="font-size:11px;font-weight:800;color:var(--text-sub);margin-bottom:4px;">身障者並介護人（通勤・通学介護人含）</div>
+            <div class="pass-grid" style="margin-bottom:8px;">
+              <div class="pass-cell"><div class="pass-cell-label">1ヶ月</div><div class="pass-cell-val">${formatYen(res.disabled_commute[0])}</div></div>
+              <div class="pass-cell"><div class="pass-cell-label">3ヶ月</div><div class="pass-cell-val">${formatYen(res.disabled_commute[1])}</div></div>
+            </div>
+            <div style="font-size:11px;font-weight:800;color:var(--text-sub);margin-bottom:4px;">通学身障者</div>
+            <div class="pass-grid" style="margin-bottom:8px;">
+              <div class="pass-cell"><div class="pass-cell-label">1ヶ月</div><div class="pass-cell-val">${formatYen(res.disabled_student[0])}</div></div>
+              <div class="pass-cell"><div class="pass-cell-label">3ヶ月</div><div class="pass-cell-val">${formatYen(res.disabled_student[1])}</div></div>
+            </div>
+            <div style="font-size:11px;font-weight:800;color:var(--text-sub);margin-bottom:4px;">通学身障者片道</div>
+            <div class="pass-grid">
+              <div class="pass-cell"><div class="pass-cell-label">1ヶ月</div><div class="pass-cell-val">${formatYen(res.disabled_student_oneway[0])}</div></div>
+              <div class="pass-cell"><div class="pass-cell-label">3ヶ月</div><div class="pass-cell-val">${formatYen(res.disabled_student_oneway[1])}</div></div>
             </div>
           </div>
         `;
@@ -3842,7 +3892,10 @@
         const toStopName = getStopNameById(toRec.stop_id);
         const destName = getTripDestinationName(trip);
         const platform = fromRec.platform ? `<span class="platform-badge">🚏 ${escapeHtml(fromRec.platform)}</span>` : '';
-        const noteHtml = trip.note ? `<div class="note-box"><span>⚠️</span><span>${escapeHtml(trip.note)}</span></div>` : '';
+        const cardNotes = [];
+        if (trip.note) cardNotes.push(trip.note);
+        getBuiltinStopNotices([fromRec.stop_id, toRec.stop_id]).forEach((n) => cardNotes.push(n.text));
+        const noteHtml = cardNotes.length > 0 ? `<div class="note-box"><span>⚠️</span><span>${escapeHtml(cardNotes.join(' ／ '))}</span></div>` : '';
         const pdfLink = route.pdf_file
           ? `<a class="pdf-mini-link" href="${escapeHtml(buildPdfUrl(route.pdf_file))}" target="_blank" rel="noopener">📄 原紙PDF (${escapeHtml(route.pdf_file)})</a>`
           : '<span></span>';
@@ -4023,6 +4076,10 @@
             );
           }
         });
+
+        getBuiltinStopNotices(
+          item.legs.flatMap((leg) => [leg.fromRec.stop_id, leg.toRec.stop_id])
+        ).forEach((n) => notes.push(n.text));
 
         const noteHtml = notes.length
           ? `<div class="note-box"><span>⚠️</span><span>${escapeHtml(notes.join(' ／ '))}</span></div>`

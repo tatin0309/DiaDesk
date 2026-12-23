@@ -26,6 +26,13 @@
       "oneway_from_m1_factor": 0.5,
       "child_from_student_factor": 0.5,
       "rounding": "round_10_half_up"
+    },
+    "disabled": {
+      "discount_factor": 0.7,
+      "m3_factor": 2.85,
+      "oneway_factor": 0.5,
+      "rounding": "round_10_half_up",
+      "note": "身障者並介護人・通学身障者は1ヶ月・3ヶ月のみ（通常1ヶ月の3割引、3ヶ月は5%引）"
     }
   },
   "verified_samples": {
