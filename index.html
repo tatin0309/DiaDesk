@@ -1459,6 +1459,40 @@
       font-weight: 700;
     }
 
+    .fare-badge.clickable {
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .fare-badge.clickable:hover {
+      background: #d1fae5;
+    }
+
+    .fare-badge.clickable:active {
+      transform: scale(0.97);
+    }
+
+    .top-pass-btn {
+      border: 1px solid #6ee7b7;
+      background: #059669;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .top-pass-btn.blocked {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      border-color: #fca5a5;
+    }
+
     .fare-pass-btn {
       border: 1px solid #a7f3d0;
       background: #ecfdf5;
@@ -1820,7 +1854,8 @@
     <!-- 検索結果サマリー -->
     <div class="result-header">
       <div id="resultSummary" class="result-summary">乗車・降車バス停を選択してください</div>
-      <div style="display:flex;align-items:center;gap:6px;">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+        <button type="button" id="btnTopPass" class="top-pass-btn" style="display:none;"></button>
         <button type="button" id="btnJumpNext" class="jump-next-btn" style="display:none;">⬇ 次の便へ</button>
         <div id="metaInfo" class="meta-info"></div>
       </div>
@@ -1990,6 +2025,7 @@
         stopMap: new Map(),
         routeMap: new Map(),
         loopOnlyStopIds: new Set(),
+        lastSearchPassSpec: null,
         calendar: isTodayHoliday() ? 'holiday' : 'weekday',
         schoolHoliday: false,
         sukawaSuspended: loadSukawaSuspended(),
@@ -2042,6 +2078,7 @@
         recentSearches: document.getElementById('recentSearches'),
         crossPresets: document.getElementById('crossPresets'),
         resultSummary: document.getElementById('resultSummary'),
+        btnTopPass: document.getElementById('btnTopPass'),
         btnJumpNext: document.getElementById('btnJumpNext'),
         holidayBanner: document.getElementById('holidayBanner'),
         memoBanner: document.getElementById('memoBanner'),
@@ -2465,11 +2502,24 @@
           });
         }
 
-        // 定期料金計算モーダル
-        if (els.openPassModal && els.passModal) {
-          els.openPassModal.addEventListener('click', () => {
+        // 定期料金計算モーダル（検索中の区間があれば自動引き継ぎ）
+        const openCurrentSearchPass = () => {
+          const spec = state.lastSearchPassSpec;
+          if (spec && spec.mode === 'cross') {
+            openCrossPassCalculator(spec.f1, spec.km1, spec.f2, spec.km2, spec.label);
+          } else if (spec && spec.mode === 'single') {
+            openPassCalculator(spec.fare, spec.label);
+          } else {
             openPassCalculator(Number(els.passFareInput.value) || 190, '');
-          });
+          }
+        };
+
+        if (els.btnTopPass) {
+          els.btnTopPass.addEventListener('click', openCurrentSearchPass);
+        }
+
+        if (els.openPassModal && els.passModal) {
+          els.openPassModal.addEventListener('click', openCurrentSearchPass);
         }
         if (els.closePassModal && els.passModal) {
           els.closePassModal.addEventListener('click', () => {
@@ -3165,12 +3215,74 @@
         els.passModal.classList.add('open');
       }
 
-      function renderFareBadgeHtml(fareInfo) {
+      function updateTopPassButton(items) {
+        state.lastSearchPassSpec = null;
+        if (!els.btnTopPass) return;
+
+        if (!items || items.length === 0 || !state.fromStopId || !state.toStopId) {
+          els.btnTopPass.style.display = 'none';
+          return;
+        }
+
+        const fromName = getStopNameById(state.fromStopId);
+        const toName = getStopNameById(state.toStopId);
+        const label = `${fromName} → ${toName}`;
+        const blocked = getLoopOnlyStopNames([state.fromStopId, state.toStopId]);
+
+        if (blocked.length > 0) {
+          state.lastSearchPassSpec = { mode: 'blocked', blockedNames: blocked, label };
+          els.btnTopPass.textContent = '🚫 定期不可（循環線専用停）';
+          els.btnTopPass.classList.add('blocked');
+          els.btnTopPass.style.display = 'inline-flex';
+          return;
+        }
+
+        els.btnTopPass.classList.remove('blocked');
+
+        // 直通便で運賃が取れるものを最優先、なければ2路線クロス便を採用
+        const directHit = items.find((it) => it.transfers === 0 && lookupLegFare(it.legs[0].route, it.legs[0].fromRec.stop_id, it.legs[0].toRec.stop_id));
+        if (directHit) {
+          const fInfo = lookupLegFare(directHit.legs[0].route, directHit.legs[0].fromRec.stop_id, directHit.legs[0].toRec.stop_id);
+          state.lastSearchPassSpec = { mode: 'single', fare: fInfo.fare, label };
+          els.btnTopPass.textContent = `🎫 この区間の定期 (${fInfo.fare}円)`;
+          els.btnTopPass.style.display = 'inline-flex';
+          return;
+        }
+
+        const crossHit = items.find((it) => {
+          if (it.legs.length !== 2) return false;
+          const f1 = lookupLegFare(it.legs[0].route, it.legs[0].fromRec.stop_id, it.legs[0].toRec.stop_id);
+          const f2 = lookupLegFare(it.legs[1].route, it.legs[1].fromRec.stop_id, it.legs[1].toRec.stop_id);
+          return Boolean(f1 && f2);
+        });
+        if (crossHit) {
+          const f1 = lookupLegFare(crossHit.legs[0].route, crossHit.legs[0].fromRec.stop_id, crossHit.legs[0].toRec.stop_id);
+          const f2 = lookupLegFare(crossHit.legs[1].route, crossHit.legs[1].fromRec.stop_id, crossHit.legs[1].toRec.stop_id);
+          state.lastSearchPassSpec = {
+            mode: 'cross',
+            f1: f1.fare,
+            km1: f1.km || '',
+            f2: f2.fare,
+            km2: f2.km || '',
+            label
+          };
+          els.btnTopPass.textContent = '🎫 この区間のクロス定期';
+          els.btnTopPass.style.display = 'inline-flex';
+          return;
+        }
+
+        els.btnTopPass.style.display = 'none';
+      }
+
+      function renderFareBadgeHtml(fareInfo, clickOpts = null) {
         if (!fareInfo) {
           return `<a class="fare-badge missing" href="./fares/fare_table.pdf" target="_blank" rel="noopener">💴 運賃表PDF ↗</a>`;
         }
         const suffix = fareInfo.sameZone ? '〜' : (fareInfo.flat ? '均一' : '');
         const kmTxt = fareInfo.km ? ` (${fareInfo.km}km)` : '';
+        if (clickOpts && clickOpts.passFare && !clickOpts.blocked) {
+          return `<button type="button" class="fare-badge clickable" data-pass-fare="${clickOpts.passFare}" data-pass-label="${escapeHtml(clickOpts.passLabel || '')}" title="タップして定期料金を計算">💴 ${fareInfo.fare}円${suffix}${kmTxt} ▸定期</button>`;
+        }
         return `<span class="fare-badge">💴 ${fareInfo.fare}円${suffix}${kmTxt}</span>`;
       }
 
@@ -3286,6 +3398,7 @@
 
         // どちらも未選択：ブランク待機状態
         if (!state.fromStopId && !state.toStopId) {
+          updateTopPassButton([]);
           updateMemoBanner();
           if (els.btnJumpNext) els.btnJumpNext.style.display = 'none';
           if (els.loopCompareBanner) els.loopCompareBanner.classList.remove('show');
@@ -3307,6 +3420,7 @@
 
         // 降車バス停のみ選択
         if (!state.fromStopId && state.toStopId) {
+          updateTopPassButton([]);
           updateMemoBanner();
           if (els.btnJumpNext) els.btnJumpNext.style.display = 'none';
           if (els.loopCompareBanner) els.loopCompareBanner.classList.remove('show');
@@ -3321,6 +3435,7 @@
         }
 
         if (state.fromStopId === state.toStopId) {
+          updateTopPassButton([]);
           updateMemoBanner();
           if (els.btnJumpNext) els.btnJumpNext.style.display = 'none';
           if (els.loopCompareBanner) els.loopCompareBanner.classList.remove('show');
@@ -3400,6 +3515,7 @@
       // バス停の発車標モード（乗車バス停のみ指定時）
       // ============================================================
       function renderDepartureBoard(stopId) {
+        updateTopPassButton([]);
         updateMemoBanner();
         if (els.loopCompareBanner) els.loopCompareBanner.classList.remove('show');
 
@@ -3705,13 +3821,13 @@
           });
         });
 
-        els.resultList.querySelectorAll('.fare-pass-btn[data-pass-fare]').forEach((btn) => {
+        els.resultList.querySelectorAll('[data-pass-fare]').forEach((btn) => {
           btn.addEventListener('click', () => {
             openPassCalculator(Number(btn.dataset.passFare), btn.dataset.passLabel || '');
           });
         });
 
-        els.resultList.querySelectorAll('.fare-pass-btn[data-cross-pass]').forEach((btn) => {
+        els.resultList.querySelectorAll('[data-cross-pass]').forEach((btn) => {
           btn.addEventListener('click', () => {
             openCrossPassCalculator(
               Number(btn.dataset.f1),
@@ -3738,6 +3854,7 @@
           `${fromName} → ${toName}（${timeLabel}：直通${directCount}件 / 乗換${transferCount}件${extNote}）`;
 
         if (items.length === 0) {
+          updateTopPassButton([]);
           if (els.btnJumpNext) els.btnJumpNext.style.display = 'none';
           if (els.loopCompareBanner) els.loopCompareBanner.classList.remove('show');
           els.resultList.innerHTML = `
@@ -3749,6 +3866,7 @@
           return;
         }
 
+        updateTopPassButton(items);
         updateLoopCompareBanner(items);
 
         const nowMin = getNowMinutes();
@@ -3915,8 +4033,14 @@
         const cardIdx = opts.idx !== undefined ? opts.idx : '';
         const typeLabel = opts.isBoardMode ? '発車標' : '直通';
         const fareInfo = lookupLegFare(route, fromRec.stop_id, toRec.stop_id);
-        const fareBadgeHtml = opts.isBoardMode ? '' : renderFareBadgeHtml(fareInfo);
         const loopBlockedStops = opts.isBoardMode ? [] : getLoopOnlyStopNames([fromRec.stop_id, toRec.stop_id]);
+        const fareBadgeHtml = opts.isBoardMode
+          ? ''
+          : renderFareBadgeHtml(fareInfo, fareInfo ? {
+              passFare: fareInfo.fare,
+              passLabel: `${fromStopName} → ${toStopName}`,
+              blocked: loopBlockedStops.length > 0
+            } : null);
         let passBtnHtml = '';
         if (!opts.isBoardMode) {
           if (loopBlockedStops.length > 0) {
@@ -4107,7 +4231,14 @@
                 <span class="type-badge ${badgeCls}">乗換${item.transfers}回（${escapeHtml(hubNames)}）</span>
               </div>
             </div>
-            <div class="card-route-summary">${escapeHtml(originName)} ${escapeHtml(totalDep)}発 → ${escapeHtml(finalName)} ${escapeHtml(totalArr)}着 ${allFaresKnown ? `<span class="fare-badge" style="margin-left:6px;">合計 ${totalFare}円</span>` : ''}</div>
+            <div class="card-route-summary">${escapeHtml(originName)} ${escapeHtml(totalDep)}発 → ${escapeHtml(finalName)} ${escapeHtml(totalArr)}着 ${(() => {
+              if (!allFaresKnown) return '';
+              const blocked = getLoopOnlyStopNames([firstLeg.fromRec.stop_id, lastLeg.toRec.stop_id]);
+              if (item.legs.length === 2 && legFareList[0] && legFareList[1] && blocked.length === 0) {
+                return `<button type="button" class="fare-badge clickable" style="margin-left:6px;" data-cross-pass="1" data-f1="${legFareList[0].fare}" data-km1="${legFareList[0].km || ''}" data-f2="${legFareList[1].fare}" data-km2="${legFareList[1].km || ''}" data-pass-label="${escapeHtml(originName + ' → ' + finalName)}" title="タップしてクロス定期を比較計算">合計 ${totalFare}円 ▸クロス定期</button>`;
+              }
+              return `<span class="fare-badge" style="margin-left:6px;">合計 ${totalFare}円</span>`;
+            })()}</div>
 
             ${timelineHtml}
             ${noteHtml}
