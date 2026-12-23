@@ -3,7 +3,7 @@
  * 完全オフライン動作・爆速起動のためのキャッシュ制御スクリプト
  */
 
-const CACHE_NAME = 'diadesk-cache-v1.7.0';
+const CACHE_NAME = 'diadesk-cache-v1.8.1';
 
 // 事前キャッシュするコア資産
 const CORE_ASSETS = [
