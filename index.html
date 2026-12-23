@@ -1,7 +1,9 @@
 <!DOCTYPE html>
+<!-- DiaDesk | Author: 岩手県交通一関営業所 高橋伸也 -->
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
+  <meta name="author" content="岩手県交通一関営業所 高橋伸也">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0f172a">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1757,6 +1759,16 @@
     .pass-warn-banner.show {
       display: block;
     }
+
+    .app-credit {
+      margin-top: 28px;
+      padding: 12px 0 4px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      opacity: 0.72;
+      letter-spacing: 0.03em;
+    }
   </style>
 </head>
 <body>
@@ -1872,6 +1884,8 @@
 
     <!-- 検索結果リスト -->
     <section id="resultList" class="result-list" aria-live="polite"></section>
+
+    <footer class="app-credit">作成：岩手県交通一関営業所　高橋伸也</footer>
   </main>
 
   <!-- 画面隅：定期計算＆現場メモ＆原紙PDF確認ボタン -->
@@ -1973,6 +1987,7 @@
   </div>
 
   <script>
+    /* DiaDesk Application Script | Author: 岩手県交通一関営業所 高橋伸也 */
     (() => {
       'use strict';
 

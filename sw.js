@@ -1,9 +1,10 @@
 /**
  * DiaDesk Service Worker
  * 完全オフライン動作・爆速起動のためのキャッシュ制御スクリプト
+ * @author 岩手県交通一関営業所 高橋伸也
  */
 
-const CACHE_NAME = 'diadesk-cache-v1.9.2';
+const CACHE_NAME = 'diadesk-cache-v1.9.3';
 
 // 事前キャッシュするコア資産
 const CORE_ASSETS = [

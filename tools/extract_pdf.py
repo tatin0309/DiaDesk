@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 DiaDesk 全時刻表PDF解析・実運用データ生成プログラム (tools/extract_pdf.py)
+Author: 岩手県交通一関営業所 高橋伸也
 
 特徴:
   - pdfplumber の表構造抽出をベースに、一関・千厩・大船渡管内の全13PDFレイアウトに対応
