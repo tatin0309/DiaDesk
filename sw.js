@@ -3,14 +3,16 @@
  * 完全オフライン動作・爆速起動のためのキャッシュ制御スクリプト
  */
 
-const CACHE_NAME = 'diadesk-cache-v1.6.0';
+const CACHE_NAME = 'diadesk-cache-v1.7.0';
 
 // 事前キャッシュするコア資産
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './data/timetable.json'
+  './data/timetable.json',
+  './data/fares.json',
+  './data/commuter_pass.json'
 ];
 
 // インストール時：コア資産を事前キャッシュして即時有効化
@@ -53,6 +55,8 @@ self.addEventListener('fetch', (event) => {
     url.pathname.endsWith('/') ||
     url.pathname.endsWith('/index.html') ||
     url.pathname.endsWith('/data/timetable.json') ||
+    url.pathname.endsWith('/data/fares.json') ||
+    url.pathname.endsWith('/data/commuter_pass.json') ||
     url.pathname.endsWith('/manifest.json');
 
   if (isNetworkFirst) {

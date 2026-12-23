@@ -1435,6 +1435,185 @@
       cursor: pointer;
       flex-shrink: 0;
     }
+
+    /* ===== 運賃バッジ・定期料金計算モーダル ===== */
+    .fare-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #6ee7b7;
+      white-space: nowrap;
+    }
+
+    .fare-badge.missing {
+      background: #f8fafc;
+      color: var(--text-muted);
+      border-color: var(--border);
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    .fare-pass-btn {
+      border: 1px solid #a7f3d0;
+      background: #ecfdf5;
+      color: #065f46;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .fare-pass-btn:active {
+      background: #d1fae5;
+    }
+
+    .fab-fare {
+      border: none;
+      background: #059669;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 10px 14px;
+      border-radius: 999px;
+      box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pass-context {
+      font-size: 12px;
+      font-weight: 700;
+      color: #065f46;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      border-radius: 9px;
+      padding: 7px 10px;
+      margin-bottom: 10px;
+      display: none;
+    }
+
+    .pass-context.show {
+      display: block;
+    }
+
+    .pass-input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .pass-fare-input {
+      flex: 1;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 18px;
+      font-weight: 800;
+      text-align: right;
+      color: var(--text-main);
+    }
+
+    .pass-fare-input:focus {
+      outline: none;
+      border-color: #059669;
+    }
+
+    .pass-quick-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .pass-quick-chip {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .pass-quick-chip.active {
+      background: #059669;
+      color: #fff;
+      border-color: #059669;
+    }
+
+    .pass-section-card {
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      background: #ffffff;
+    }
+
+    .pass-section-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .pass-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .pass-grid.cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .pass-cell {
+      background: #f8fafc;
+      border: 1px solid var(--border-light);
+      border-radius: 9px;
+      padding: 7px 8px;
+      text-align: center;
+    }
+
+    .pass-cell-label {
+      font-size: 11px;
+      color: var(--text-sub);
+      font-weight: 700;
+    }
+
+    .pass-cell-val {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-top: 2px;
+    }
+
+    .pass-note {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-top: 8px;
+    }
+
+    .pass-pdf-links {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
   </style>
 </head>
 <body>
@@ -1551,10 +1730,39 @@
     <section id="resultList" class="result-list" aria-live="polite"></section>
   </main>
 
-  <!-- 画面隅：現場メモ＆原紙PDF確認ボタン -->
+  <!-- 画面隅：定期計算＆現場メモ＆原紙PDF確認ボタン -->
   <div class="fab-group">
+    <button type="button" id="openPassModal" class="fab-fare">🎫 定期計算</button>
     <button type="button" id="openMemoModal" class="fab-memo">📝 現場メモ</button>
     <button type="button" id="openPdfModal" class="fab-pdf">📄 原紙PDF</button>
+  </div>
+
+  <!-- 定期料金計算モーダル -->
+  <div id="passModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="passModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="passModalTitle">🎫 定期料金計算（令和7年10月1日改定）</h2>
+        <button type="button" id="closePassModal" class="modal-close" aria-label="閉じる">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="passContext" class="pass-context"></div>
+        <div class="pass-input-row">
+          <label for="passFareInput" style="font-size:13px;font-weight:800;white-space:nowrap;">片道運賃</label>
+          <input type="number" id="passFareInput" class="pass-fare-input" min="100" max="3000" step="10" value="190" inputmode="numeric">
+          <span style="font-size:14px;font-weight:800;">円</span>
+        </div>
+        <div class="pass-quick-row" id="passQuickRow"></div>
+        <div id="passResultArea"></div>
+        <div class="pass-note">
+          ※ 基準賃率64円50銭（消費税10%込み）。基準運賃額910円以上（営業キロ15.1km〜）の通学定期は割引計算式が切り替わります。<br>
+          ※ 端数処理等により原紙と±10円の差異が出る場合は、以下の原紙PDFで最終確認してください。
+        </div>
+        <div class="pass-pdf-links">
+          <a class="pdf-mini-link" href="./fares/commuter_pass_table.pdf" target="_blank" rel="noopener">📄 定期金額表PDF ↗</a>
+          <a class="pdf-mini-link" href="./fares/fare_table.pdf" target="_blank" rel="noopener">📄 路線料金表PDF ↗</a>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- 自分用・現場カンペメモモーダル -->
@@ -1637,6 +1845,8 @@
       // ============================================================
       const state = {
         data: null,
+        fareData: null,
+        passData: null,
         stopMap: new Map(),
         routeMap: new Map(),
         calendar: isTodayHoliday() ? 'holiday' : 'weekday',
@@ -1709,7 +1919,14 @@
         pdfModal: document.getElementById('pdfModal'),
         closePdfModal: document.getElementById('closePdfModal'),
         pdfFilterInput: document.getElementById('pdfFilterInput'),
-        pdfList: document.getElementById('pdfList')
+        pdfList: document.getElementById('pdfList'),
+        openPassModal: document.getElementById('openPassModal'),
+        passModal: document.getElementById('passModal'),
+        closePassModal: document.getElementById('closePassModal'),
+        passContext: document.getElementById('passContext'),
+        passFareInput: document.getElementById('passFareInput'),
+        passQuickRow: document.getElementById('passQuickRow'),
+        passResultArea: document.getElementById('passResultArea')
       };
 
       // ============================================================
@@ -1799,10 +2016,24 @@
         bindEvents();
 
         try {
-          const res = await fetch('./data/timetable.json', { cache: 'no-cache' });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          const json = await res.json();
+          const [ttRes, fareRes, passRes] = await Promise.allSettled([
+            fetch('./data/timetable.json', { cache: 'no-cache' }),
+            fetch('./data/fares.json', { cache: 'no-cache' }),
+            fetch('./data/commuter_pass.json', { cache: 'no-cache' })
+          ]);
+          if (fareRes.status === 'fulfilled' && fareRes.value.ok) {
+            state.fareData = await fareRes.value.json();
+          }
+          if (passRes.status === 'fulfilled' && passRes.value.ok) {
+            state.passData = await passRes.value.json();
+          }
+          if (ttRes.status !== 'fulfilled' || !ttRes.value.ok) {
+            throw new Error('HTTP ' + (ttRes.value ? ttRes.value.status : 'error'));
+          }
+          const json = await ttRes.value.json();
           loadTimetableData(json);
+          initPassQuickChips();
+          renderPassCalculation(Number(els.passFareInput ? els.passFareInput.value : 190));
         } catch (err) {
           els.resultSummary.textContent = '時刻表データの読み込みに失敗しました';
           els.resultList.innerHTML = `
@@ -2064,6 +2295,30 @@
             if (nextEl) {
               nextEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
+          });
+        }
+
+        // 定期料金計算モーダル
+        if (els.openPassModal && els.passModal) {
+          els.openPassModal.addEventListener('click', () => {
+            openPassCalculator(Number(els.passFareInput.value) || 190, '');
+          });
+        }
+        if (els.closePassModal && els.passModal) {
+          els.closePassModal.addEventListener('click', () => {
+            els.passModal.classList.remove('open');
+          });
+        }
+        if (els.passModal) {
+          els.passModal.addEventListener('click', (e) => {
+            if (e.target === els.passModal) els.passModal.classList.remove('open');
+          });
+        }
+        if (els.passFareInput) {
+          els.passFareInput.addEventListener('input', () => {
+            const val = Number(els.passFareInput.value);
+            renderPassCalculation(val);
+            syncPassQuickChips(val);
           });
         }
       }
@@ -2369,6 +2624,207 @@
       }
 
       // ============================================================
+      // 運賃照合（三角運賃表）・定期料金計算
+      // ============================================================
+      function normalizeFareStopName(name) {
+        if (!name) return '';
+        const alias = {
+          '関が丘': '関ヶ丘',
+          '一関駅': '一関駅前',
+          '磐井・南光病院前': '磐井・南光病院',
+          'イオン一関前': 'イオン一関',
+          '巻が渕': '巻ヶ淵'
+        };
+        const clean = String(name).replace(/\s+/g, '');
+        return alias[clean] || clean;
+      }
+
+      function lookupLegFare(route, fromStopId, toStopId) {
+        if (!state.fareData || !Array.isArray(state.fareData.tables)) return null;
+        const rName = (route && route.route_name) || '';
+        const fromName = normalizeFareStopName(getStopNameById(fromStopId));
+        const toName = normalizeFareStopName(getStopNameById(toStopId));
+
+        let table = null;
+        // 厳美渓・瑞山・須川温泉線は、瑞山線(128) → 厳美渓線(127) の順で照合（両方の停留所がある表を優先）
+        if (rName.includes('厳美渓')) {
+          const candidates = ['mizuyama_128', 'genbikei_127']
+            .map((id) => state.fareData.tables.find((t) => t.id === id))
+            .filter(Boolean);
+          table = candidates.find(
+            (t) => t.stop_to_zone && fromName in t.stop_to_zone && toName in t.stop_to_zone
+          ) || null;
+        }
+        // それ以外の路線名に一致する運賃表を探す（完全一致優先、次いで部分一致）
+        if (!table) {
+          table = state.fareData.tables.find((t) =>
+            (t.route_match || []).some((m) => rName === m)
+          );
+        }
+        if (!table) {
+          table = state.fareData.tables.find((t) =>
+            (t.route_match || []).some((m) => rName.includes(m))
+          );
+        }
+        if (!table) return null;
+
+        if (typeof table.flat_fare === 'number') {
+          return { fare: table.flat_fare, km: null, flat: true, table };
+        }
+
+        const zMap = table.stop_to_zone || {};
+        if (!(fromName in zMap) || !(toName in zMap)) return null;
+        const zA = zMap[fromName];
+        const zB = zMap[toName];
+        if (zA === zB) {
+          return { fare: 190, km: null, sameZone: true, table };
+        }
+        const hi = Math.max(zA, zB);
+        const lo = Math.min(zA, zB);
+        const row = table.matrix_rtl && table.matrix_rtl[hi - 1];
+        const cell = row && row[hi - 1 - lo];
+        if (!cell) return null;
+        return { fare: cell[0], km: cell[1], table };
+      }
+
+      function round10HalfUp(val) {
+        return Math.floor((val + 5 + 1e-9) / 10) * 10;
+      }
+
+      function calculateCommuterPass(fareYen) {
+        const f = Math.round(Number(fareYen) || 0);
+        if (f < 100 || f > 3000) return null;
+
+        const key = String(f);
+        const samples = state.passData && state.passData.verified_samples;
+        if (samples && samples[key]) {
+          return { ...samples[key], exact: true };
+        }
+
+        // 令和7年10月1日改定 計算式（基準賃率64円50銭）
+        const c1 = f * 39;
+        const c3 = round10HalfUp(c1 * 2.85);
+        const c6 = round10HalfUp(c1 * 5.4);
+
+        const s1Raw = f <= 900 ? f * 31.35 : 28215 + (f - 900) * 11.4;
+        const s1 = round10HalfUp(s1Raw);
+        const s3 = round10HalfUp(s1Raw * 2.7);
+        const s6 = round10HalfUp((s1Raw * 90) / 19);
+        const s12 = round10HalfUp(s6 * 1.6);
+        const sOneway = round10HalfUp(s1Raw * 0.5);
+        const cs1 = round10HalfUp(s1Raw * 0.5);
+        const cs3 = round10HalfUp(s1Raw * 2.7 * 0.5);
+        const cs6 = round10HalfUp(s6 * 0.5);
+        const cs12 = round10HalfUp(s12 * 0.5);
+
+        return {
+          commute: [c1, c3, c6],
+          student: [s1, s3, s6, s12],
+          student_oneway: sOneway,
+          child_student: [cs1, cs3, cs6, cs12],
+          exact: false
+        };
+      }
+
+      function formatYen(n) {
+        return Number(n).toLocaleString('ja-JP') + '円';
+      }
+
+      function initPassQuickChips() {
+        if (!els.passQuickRow) return;
+        const presets = [190, 240, 270, 310, 350, 370, 410, 460, 540, 630, 720, 900, 1000, 1200];
+        els.passQuickRow.innerHTML = presets.map((p) =>
+          `<button type="button" class="pass-quick-chip" data-pfare="${p}">${p}円</button>`
+        ).join('');
+        els.passQuickRow.querySelectorAll('.pass-quick-chip').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const val = Number(btn.dataset.pfare);
+            els.passFareInput.value = String(val);
+            renderPassCalculation(val);
+            syncPassQuickChips(val);
+          });
+        });
+      }
+
+      function syncPassQuickChips(val) {
+        if (!els.passQuickRow) return;
+        els.passQuickRow.querySelectorAll('.pass-quick-chip').forEach((btn) => {
+          btn.classList.toggle('active', Number(btn.dataset.pfare) === Number(val));
+        });
+      }
+
+      function renderPassCalculation(fareYen) {
+        if (!els.passResultArea) return;
+        const res = calculateCommuterPass(fareYen);
+        if (!res) {
+          els.passResultArea.innerHTML = '<div class="empty-state">100円〜3,000円の範囲で片道運賃を入力してください。</div>';
+          return;
+        }
+        const badge = res.exact
+          ? '<span style="font-size:11px;color:#065f46;font-weight:700;">✓ 原紙表と照合済</span>'
+          : '<span style="font-size:11px;color:#64748b;font-weight:700;">計算式算出</span>';
+
+        els.passResultArea.innerHTML = `
+          <div class="pass-section-card">
+            <div class="pass-section-title"><span>通勤定期</span>${badge}</div>
+            <div class="pass-grid cols-3">
+              <div class="pass-cell"><div class="pass-cell-label">1ヶ月</div><div class="pass-cell-val">${formatYen(res.commute[0])}</div></div>
+              <div class="pass-cell"><div class="pass-cell-label">3ヶ月</div><div class="pass-cell-val">${formatYen(res.commute[1])}</div></div>
+              <div class="pass-cell"><div class="pass-cell-label">6ヶ月</div><div class="pass-cell-val">${formatYen(res.commute[2])}</div></div>
+            </div>
+          </div>
+          <div class="pass-section-card">
+            <div class="pass-section-title"><span>通学定期（大人）</span><span style="font-size:11px;color:#64748b;">${fareYen >= 910 ? '910円以上計算' : '通常計算'}</span></div>
+            <div class="pass-grid">
+              <div class="pass-cell"><div class="pass-cell-label">1ヶ月</div><div class="pass-cell-val">${formatYen(res.student[0])}</div></div>
+              <div class="pass-cell"><div class="pass-cell-label">3ヶ月</div><div class="pass-cell-val">${formatYen(res.student[1])}</div></div>
+              <div class="pass-cell"><div class="pass-cell-label">6ヶ月</div><div class="pass-cell-val">${formatYen(res.student[2])}</div></div>
+              <div class="pass-cell"><div class="pass-cell-label">12ヶ月</div><div class="pass-cell-val">${formatYen(res.student[3])}</div></div>
+            </div>
+            <div style="margin-top:8px;" class="pass-cell">
+              <span class="pass-cell-label">通学片道（1ヶ月）：</span>
+              <strong style="font-size:14px;">${formatYen(res.student_oneway)}</strong>
+            </div>
+          </div>
+          <div class="pass-section-card">
+            <div class="pass-section-title"><span>通学定期（小児）</span></div>
+            <div class="pass-grid">
+              <div class="pass-cell"><div class="pass-cell-label">1ヶ月</div><div class="pass-cell-val">${formatYen(res.child_student[0])}</div></div>
+              <div class="pass-cell"><div class="pass-cell-label">3ヶ月</div><div class="pass-cell-val">${formatYen(res.child_student[1])}</div></div>
+              <div class="pass-cell"><div class="pass-cell-label">6ヶ月</div><div class="pass-cell-val">${formatYen(res.child_student[2])}</div></div>
+              <div class="pass-cell"><div class="pass-cell-label">12ヶ月</div><div class="pass-cell-val">${formatYen(res.child_student[3])}</div></div>
+            </div>
+          </div>
+        `;
+      }
+
+      function openPassCalculator(fareYen, label) {
+        if (!els.passModal) return;
+        const f = Number(fareYen) || 190;
+        els.passFareInput.value = String(f);
+        if (els.passContext) {
+          if (label) {
+            els.passContext.textContent = `📍 ${label}（片道 ${formatYen(f)}）`;
+            els.passContext.classList.add('show');
+          } else {
+            els.passContext.classList.remove('show');
+          }
+        }
+        renderPassCalculation(f);
+        syncPassQuickChips(f);
+        els.passModal.classList.add('open');
+      }
+
+      function renderFareBadgeHtml(fareInfo) {
+        if (!fareInfo) {
+          return `<a class="fare-badge missing" href="./fares/fare_table.pdf" target="_blank" rel="noopener">💴 運賃表PDF ↗</a>`;
+        }
+        const suffix = fareInfo.sameZone ? '〜' : (fareInfo.flat ? '均一' : '');
+        const kmTxt = fareInfo.km ? ` (${fareInfo.km}km)` : '';
+        return `<span class="fare-badge">💴 ${fareInfo.fare}円${suffix}${kmTxt}</span>`;
+      }
+
+      // ============================================================
       // 電話読み上げ用テキスト生成＆ワンタップコピー
       // ============================================================
       function formatTimeJapanese(hhmm) {
@@ -2390,7 +2846,9 @@
             ? '・右回り'
             : ((route.direction || '').includes('左回り') ? '・左回り' : '');
           const lineLabel = formatLineNoLabel(route.line_no);
-          return `${fromName}${plat} ${dep}発、${route.route_name || ''}・${lineLabel}${loopDir}${dest ? `（${dest}行き）` : ''}にお乗りいただき、${toName} ${arr}着（所要${item.duration}分）です。`;
+          const fInfo = lookupLegFare(route, fromRec.stop_id, toRec.stop_id);
+          const fareTxt = fInfo ? `運賃は${fInfo.fare}円${fInfo.sameZone ? '（同一運賃帯）' : ''}です。` : '';
+          return `${fromName}${plat} ${dep}発、${route.route_name || ''}・${lineLabel}${loopDir}${dest ? `（${dest}行き）` : ''}にお乗りいただき、${toName} ${arr}着（所要${item.duration}分）です。${fareTxt}`;
         }
 
         const parts = [];
@@ -2896,6 +3354,12 @@
             }
           });
         });
+
+        els.resultList.querySelectorAll('.fare-pass-btn[data-pass-fare]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            openPassCalculator(Number(btn.dataset.passFare), btn.dataset.passLabel || '');
+          });
+        });
       }
 
       function renderResults(items, directCount, transferCount, usedExtendedWait, isArrivalMode = false) {
@@ -3085,6 +3549,11 @@
         const accordionHtml = renderStopsAccordion(item.legs[0]);
         const cardIdx = opts.idx !== undefined ? opts.idx : '';
         const typeLabel = opts.isBoardMode ? '発車標' : '直通';
+        const fareInfo = lookupLegFare(route, fromRec.stop_id, toRec.stop_id);
+        const fareBadgeHtml = opts.isBoardMode ? '' : renderFareBadgeHtml(fareInfo);
+        const passBtnHtml = (!opts.isBoardMode && fareInfo)
+          ? `<button type="button" class="fare-pass-btn" data-pass-fare="${fareInfo.fare}" data-pass-label="${escapeHtml(fromStopName + ' → ' + toStopName)}">🎫 定期</button>`
+          : '';
 
         return `
           <article ${opts.isNext ? 'id="nextTripCard"' : ''} class="trip-card ${stateCls}">
@@ -3123,6 +3592,7 @@
               ${loopBadge}
               <span class="route-name">${escapeHtml(route.route_name || '')}</span>
               ${destName ? `<span class="meta-info">（${escapeHtml(destName)} 行き）</span>` : ''}
+              ${fareBadgeHtml}
             </div>
 
             ${accordionHtml}
@@ -3130,7 +3600,10 @@
             <div id="speechBox_${cardIdx}" class="speech-box"></div>
 
             <div class="card-footer">
-              <button type="button" class="speech-btn" data-card-idx="${cardIdx}">🗣️ 案内文コピー</button>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <button type="button" class="speech-btn" data-card-idx="${cardIdx}">🗣️ 案内文コピー</button>
+                ${passBtnHtml}
+              </div>
               ${pdfLink}
             </div>
           </article>
@@ -3165,6 +3638,8 @@
         let timelineHtml = '';
         const pdfLinks = [];
         const notes = [];
+        let totalFare = 0;
+        let allFaresKnown = true;
 
         item.legs.forEach((leg, idx) => {
           const dep = leg.fromRec.departure || leg.fromRec.arrival;
@@ -3172,6 +3647,9 @@
           const legFromName = getStopNameById(leg.fromRec.stop_id);
           const legToName = getStopNameById(leg.toRec.stop_id);
           const destName = getTripDestinationName(leg.trip);
+          const legFare = lookupLegFare(leg.route, leg.fromRec.stop_id, leg.toRec.stop_id);
+          if (legFare) totalFare += legFare.fare;
+          else allFaresKnown = false;
 
           const pFrom = leg.fromRec.platform
             ? `<span class="platform-badge">🚏 ${escapeHtml(leg.fromRec.platform)}</span>`
@@ -3188,6 +3666,7 @@
                   <span class="line-no">${escapeHtml(formatLineNoLabel(leg.route.line_no))}</span>
                   ${renderLoopDirectionBadge(leg.route)}
                   <span class="route-name">${escapeHtml(leg.route.route_name || '')}</span>
+                  ${renderFareBadgeHtml(legFare)}
                 </div>
                 ${destName ? `<span class="meta-info">${escapeHtml(destName)} 行き</span>` : ''}
               </div>
@@ -3251,7 +3730,7 @@
                 <span class="type-badge ${badgeCls}">乗換${item.transfers}回（${escapeHtml(hubNames)}）</span>
               </div>
             </div>
-            <div class="card-route-summary">${escapeHtml(originName)} ${escapeHtml(totalDep)}発 → ${escapeHtml(finalName)} ${escapeHtml(totalArr)}着</div>
+            <div class="card-route-summary">${escapeHtml(originName)} ${escapeHtml(totalDep)}発 → ${escapeHtml(finalName)} ${escapeHtml(totalArr)}着 ${allFaresKnown ? `<span class="fare-badge" style="margin-left:6px;">合計 ${totalFare}円</span>` : ''}</div>
 
             ${timelineHtml}
             ${noteHtml}
