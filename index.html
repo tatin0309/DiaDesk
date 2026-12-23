@@ -489,20 +489,80 @@
       background: #e9d5ff;
     }
 
-    .history-chip {
+    .history-chip-wrap {
+      display: inline-flex;
+      align-items: center;
       border: 1px solid #86efac;
       background: #f0fdf4;
+      border-radius: 999px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .history-chip {
+      border: none;
+      background: transparent;
       color: #166534;
       font-size: 12px;
       font-weight: 700;
-      padding: 5px 10px;
-      border-radius: 999px;
+      padding: 5px 6px 5px 10px;
       cursor: pointer;
       white-space: nowrap;
     }
 
     .history-chip:active {
       background: #dcfce7;
+    }
+
+    .history-pin-btn {
+      border: none;
+      border-left: 1px solid #bbf7d0;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 12px;
+      line-height: 1;
+      padding: 5px 8px 5px 6px;
+      cursor: pointer;
+    }
+
+    .history-pin-btn.is-pinned {
+      color: #d97706;
+    }
+
+    .pin-chip-wrap {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid #fcd34d;
+      background: #fffbeb;
+      border-radius: 999px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .pin-chip {
+      border: none;
+      background: transparent;
+      color: #92400e;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 6px 5px 10px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .pin-chip:active {
+      background: #fef3c7;
+    }
+
+    .pin-del-btn {
+      border: none;
+      border-left: 1px solid #fde68a;
+      background: transparent;
+      color: #b45309;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 5px 8px 5px 6px;
+      cursor: pointer;
     }
 
     .history-clear-btn {
@@ -1438,6 +1498,90 @@
       flex-shrink: 0;
     }
 
+    .memo-backup-box {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .memo-backup-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-sub);
+      margin-bottom: 8px;
+    }
+
+    .memo-backup-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .memo-backup-btn {
+      flex: 1 1 130px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 8px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    .memo-backup-btn.primary {
+      border-color: #0284c7;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .memo-backup-import {
+      margin-top: 8px;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .memo-backup-import.show {
+      display: flex;
+    }
+
+    .memo-backup-textarea {
+      width: 100%;
+      min-height: 76px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      resize: vertical;
+    }
+
+    .memo-backup-status {
+      margin-top: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #065f46;
+      min-height: 16px;
+    }
+
+    .memo-backup-status.is-error {
+      color: #b91c1c;
+    }
+
+    .fare-sub-info {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #f8fafc;
+      color: var(--text-sub);
+      border: 1px solid var(--border-light);
+      white-space: nowrap;
+    }
+
     /* ===== 運賃バッジ・定期料金計算モーダル ===== */
     .fare-badge {
       display: inline-flex;
@@ -1882,6 +2026,9 @@
       <div class="quick-stops" id="quickStops">
         <span class="quick-label">主要停留所:</span>
       </div>
+      <div class="quick-stops" id="pinnedRoutes" style="display:none;">
+        <span class="quick-label">★ 固定:</span>
+      </div>
       <div class="quick-stops" id="recentSearches" style="display:none;">
         <span class="quick-label">🕘 最近の検索:</span>
       </div>
@@ -1995,6 +2142,18 @@
           <button type="button" id="btnSaveMemo" class="memo-save-btn">このバス停にメモを保存（端末内）</button>
         </div>
         <div id="memoList"></div>
+        <div class="memo-backup-box">
+          <div class="memo-backup-title">💾 個人データのバックアップ・復元（メモ・固定区間・須川運休設定）</div>
+          <div class="memo-backup-actions">
+            <button type="button" id="btnExportBackup" class="memo-backup-btn primary">📋 設定をコピー</button>
+            <button type="button" id="btnToggleImport" class="memo-backup-btn">📥 テキストから復元</button>
+          </div>
+          <div id="backupImportArea" class="memo-backup-import">
+            <textarea id="backupTextInput" class="memo-backup-textarea" placeholder="バックアップしたテキスト（JSON）をここに貼り付けてください"></textarea>
+            <button type="button" id="btnImportBackup" class="memo-save-btn">復元を実行（現在のメモ・固定区間を上書き）</button>
+          </div>
+          <div id="backupStatus" class="memo-backup-status" aria-live="polite"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -2019,32 +2178,98 @@
       'use strict';
 
       // ============================================================
-      // 日本の祝日データ（2026〜2028年：振替休日・国民の休日含む）
+      // 日本の祝日自動計算エンジン（固定祝日・ハッピーマンデー・春分/秋分・振替休日・国民の休日）
       // ※ state 初期化内の isTodayHoliday() から参照するため先頭で定義
       // ============================================================
-      const JP_HOLIDAYS = {
-        // 2026年
-        '2026-01-01': '元日', '2026-01-12': '成人の日', '2026-02-11': '建国記念の日',
-        '2026-02-23': '天皇誕生日', '2026-03-20': '春分の日', '2026-04-29': '昭和の日',
-        '2026-05-03': '憲法記念日', '2026-05-04': 'みどりの日', '2026-05-05': 'こどもの日',
-        '2026-05-06': '振替休日', '2026-07-20': '海の日', '2026-08-11': '山の日',
-        '2026-09-21': '敬老の日', '2026-09-22': '国民の休日', '2026-09-23': '秋分の日',
-        '2026-10-12': 'スポーツの日', '2026-11-03': '文化の日', '2026-11-23': '勤労感謝の日',
-        // 2027年
-        '2027-01-01': '元日', '2027-01-11': '成人の日', '2027-02-11': '建国記念の日',
-        '2027-02-23': '天皇誕生日', '2027-03-21': '春分の日', '2027-03-22': '振替休日',
-        '2027-04-29': '昭和の日', '2027-05-03': '憲法記念日', '2027-05-04': 'みどりの日',
-        '2027-05-05': 'こどもの日', '2027-07-19': '海の日', '2027-08-11': '山の日',
-        '2027-09-20': '敬老の日', '2027-09-23': '秋分の日', '2027-10-11': 'スポーツの日',
-        '2027-11-03': '文化の日', '2027-11-23': '勤労感謝の日',
-        // 2028年
-        '2028-01-01': '元日', '2028-01-10': '成人の日', '2028-02-11': '建国記念の日',
-        '2028-02-23': '天皇誕生日', '2028-03-20': '春分の日', '2028-04-29': '昭和の日',
-        '2028-05-03': '憲法記念日', '2028-05-04': 'みどりの日', '2028-05-05': 'こどもの日',
-        '2028-07-17': '海の日', '2028-08-11': '山の日', '2028-09-18': '敬老の日',
-        '2028-09-22': '秋分の日', '2028-10-09': 'スポーツの日', '2028-11-03': '文化の日',
-        '2028-11-23': '勤労感謝の日'
-      };
+      const holidayYearCache = new Map();
+
+      function formatYmd(year, month, day) {
+        return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      }
+
+      function getNthMondayDay(year, month, nth) {
+        const firstDow = new Date(year, month - 1, 1).getDay(); // 0:日..1:月..6:土
+        const firstMon = 1 + ((8 - firstDow) % 7);
+        return firstMon + (nth - 1) * 7;
+      }
+
+      function getVernalEquinoxDay(year) {
+        return Math.floor(20.8431 + 0.242194 * (year - 1980) - Math.floor((year - 1980) / 4));
+      }
+
+      function getAutumnalEquinoxDay(year) {
+        return Math.floor(23.2488 + 0.242194 * (year - 1980) - Math.floor((year - 1980) / 4));
+      }
+
+      function getJapaneseHolidaysForYear(year) {
+        if (holidayYearCache.has(year)) return holidayYearCache.get(year);
+
+        const base = {};
+        const add = (m, d, name) => { base[formatYmd(year, m, d)] = name; };
+
+        // 固定祝日
+        add(1, 1, '元日');
+        add(2, 11, '建国記念の日');
+        add(2, 23, '天皇誕生日');
+        add(4, 29, '昭和の日');
+        add(5, 3, '憲法記念日');
+        add(5, 4, 'みどりの日');
+        add(5, 5, 'こどもの日');
+        add(8, 11, '山の日');
+        add(11, 3, '文化の日');
+        add(11, 23, '勤労感謝の日');
+
+        // ハッピーマンデー
+        add(1, getNthMondayDay(year, 1, 2), '成人の日');
+        add(7, getNthMondayDay(year, 7, 3), '海の日');
+        add(9, getNthMondayDay(year, 9, 3), '敬老の日');
+        add(10, getNthMondayDay(year, 10, 2), 'スポーツの日');
+
+        // 春分の日・秋分の日
+        add(3, getVernalEquinoxDay(year), '春分の日');
+        add(9, getAutumnalEquinoxDay(year), '秋分の日');
+
+        const result = { ...base };
+
+        // 国民の休日（前日と翌日がともに国民の祝日である非祝日）
+        for (let m = 1; m <= 12; m++) {
+          const daysInMonth = new Date(year, m, 0).getDate();
+          for (let d = 1; d <= daysInMonth; d++) {
+            const key = formatYmd(year, m, d);
+            if (result[key]) continue;
+            const prev = new Date(year, m - 1, d - 1);
+            const next = new Date(year, m - 1, d + 1);
+            const prevKey = formatYmd(prev.getFullYear(), prev.getMonth() + 1, prev.getDate());
+            const nextKey = formatYmd(next.getFullYear(), next.getMonth() + 1, next.getDate());
+            if (base[prevKey] && base[nextKey]) {
+              result[key] = '国民の休日';
+            }
+          }
+        }
+
+        // 振替休日（祝日が日曜日の場合、その後の最初の非祝日）
+        Object.keys(base).sort().forEach((key) => {
+          const [y, m, d] = key.split('-').map(Number);
+          const dt = new Date(y, m - 1, d);
+          if (dt.getDay() === 0) {
+            const sub = new Date(y, m - 1, d + 1);
+            while (result[formatYmd(sub.getFullYear(), sub.getMonth() + 1, sub.getDate())]) {
+              sub.setDate(sub.getDate() + 1);
+            }
+            if (sub.getFullYear() === year) {
+              result[formatYmd(sub.getFullYear(), sub.getMonth() + 1, sub.getDate())] = '振替休日';
+            }
+          }
+        });
+
+        holidayYearCache.set(year, result);
+        return result;
+      }
+
+      function getHolidayNameForDate(date) {
+        const map = getJapaneseHolidaysForYear(date.getFullYear());
+        return map[formatYmd(date.getFullYear(), date.getMonth() + 1, date.getDate())] || '';
+      }
 
       // 須川温泉運休中トグルの保存キー（冬期など継続運休時の毎回タップ不要化）
       const SUKAWA_STORAGE_KEY = 'diadesk_sukawa_suspended_v1';
@@ -2117,6 +2342,7 @@
         swapBtn: document.getElementById('swapBtn'),
         resetSearchBtn: document.getElementById('resetSearchBtn'),
         quickStops: document.getElementById('quickStops'),
+        pinnedRoutes: document.getElementById('pinnedRoutes'),
         recentSearches: document.getElementById('recentSearches'),
         crossPresets: document.getElementById('crossPresets'),
         resultSummary: document.getElementById('resultSummary'),
@@ -2135,6 +2361,12 @@
         memoTextInput: document.getElementById('memoTextInput'),
         btnSaveMemo: document.getElementById('btnSaveMemo'),
         memoList: document.getElementById('memoList'),
+        btnExportBackup: document.getElementById('btnExportBackup'),
+        btnToggleImport: document.getElementById('btnToggleImport'),
+        backupImportArea: document.getElementById('backupImportArea'),
+        backupTextInput: document.getElementById('backupTextInput'),
+        btnImportBackup: document.getElementById('btnImportBackup'),
+        backupStatus: document.getElementById('backupStatus'),
         openPdfModal: document.getElementById('openPdfModal'),
         pdfModal: document.getElementById('pdfModal'),
         closePdfModal: document.getElementById('closePdfModal'),
@@ -2201,9 +2433,7 @@
       }
 
       function getTodayHolidayName() {
-        const now = new Date();
-        const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-        return JP_HOLIDAYS[key] || '';
+        return getHolidayNameForDate(new Date());
       }
 
       function isTodayHoliday() {
@@ -2305,6 +2535,7 @@
         }
 
         renderQuickStops();
+        renderPinnedRoutes();
         renderSearchHistory();
         populateMemoStopOptions();
         renderMemoList();
@@ -2533,6 +2764,47 @@
             updateMemoBanner();
           });
         }
+        if (els.btnExportBackup) {
+          els.btnExportBackup.addEventListener('click', async () => {
+            const payload = buildPersonalBackupPayload();
+            const jsonText = JSON.stringify(payload);
+            const ok = await copyTextToClipboard(jsonText);
+            const memoCount = Object.keys(payload.memos).length;
+            const pinCount = payload.pinned.length;
+            if (ok) {
+              setBackupStatus(`✓ コピーしました（メモ ${memoCount}件・固定区間 ${pinCount}件）`, false);
+            } else {
+              if (els.backupImportArea && els.backupTextInput) {
+                els.backupImportArea.classList.add('show');
+                els.backupTextInput.value = jsonText;
+                els.backupTextInput.select();
+              }
+              setBackupStatus('クリップボードにコピーできなかったため下の欄に表示しました。手動コピーしてください。', true);
+            }
+          });
+        }
+        if (els.btnToggleImport) {
+          els.btnToggleImport.addEventListener('click', () => {
+            if (!els.backupImportArea) return;
+            els.backupImportArea.classList.toggle('show');
+            if (els.backupImportArea.classList.contains('show') && els.backupTextInput) {
+              els.backupTextInput.focus();
+            }
+          });
+        }
+        if (els.btnImportBackup) {
+          els.btnImportBackup.addEventListener('click', () => {
+            const raw = (els.backupTextInput && els.backupTextInput.value || '').trim();
+            const res = applyPersonalBackupPayload(raw);
+            if (res.ok) {
+              setBackupStatus(`✓ 復元しました（メモ ${res.memoCount}件・固定区間 ${res.pinCount}件）`, false);
+              if (els.backupTextInput) els.backupTextInput.value = '';
+              if (els.backupImportArea) els.backupImportArea.classList.remove('show');
+            } else {
+              setBackupStatus(`復元エラー：${res.error}`, true);
+            }
+          });
+        }
 
         // 「次の便へ」ワンタップジャンプ
         if (els.btnJumpNext) {
@@ -2757,6 +3029,83 @@
       }
 
       // ============================================================
+      // ピン留め区間（固定お気に入り：localStorage保存）
+      // ============================================================
+      const PINNED_STORAGE_KEY = 'diadesk_pinned_routes_v1';
+      const MAX_PINNED_ROUTES = 12;
+
+      function loadPinnedRoutes() {
+        try {
+          const raw = localStorage.getItem(PINNED_STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function savePinnedRoutes(list) {
+        try {
+          localStorage.setItem(PINNED_STORAGE_KEY, JSON.stringify(list.slice(0, MAX_PINNED_ROUTES)));
+        } catch (_) {}
+      }
+
+      function isRoutePinned(fromId, toId) {
+        return loadPinnedRoutes().some((p) => p.from === fromId && p.to === toId);
+      }
+
+      function togglePinnedRoute(fromId, toId) {
+        if (!fromId || !toId || fromId === toId) return;
+        const current = loadPinnedRoutes();
+        const exists = current.some((p) => p.from === fromId && p.to === toId);
+        const next = exists
+          ? current.filter((p) => !(p.from === fromId && p.to === toId))
+          : [{ from: fromId, to: toId }, ...current].slice(0, MAX_PINNED_ROUTES);
+        savePinnedRoutes(next);
+        renderPinnedRoutes();
+        renderSearchHistory();
+      }
+
+      function renderPinnedRoutes() {
+        if (!els.pinnedRoutes || !state.data) return;
+        const valid = loadPinnedRoutes().filter(
+          (p) => state.stopMap.has(p.from) && state.stopMap.has(p.to)
+        );
+        if (valid.length === 0) {
+          els.pinnedRoutes.style.display = 'none';
+          return;
+        }
+        const chipsHtml = valid.map((p, idx) => {
+          const fn = state.stopMap.get(p.from).name;
+          const tn = state.stopMap.get(p.to).name;
+          return `
+            <span class="pin-chip-wrap">
+              <button type="button" class="pin-chip" data-pin-idx="${idx}">${escapeHtml(fn)} → ${escapeHtml(tn)}</button>
+              <button type="button" class="pin-del-btn" data-pin-del="${idx}" title="固定解除" aria-label="固定解除">✕</button>
+            </span>
+          `;
+        }).join('');
+        els.pinnedRoutes.innerHTML = '<span class="quick-label">★ 固定:</span>' + chipsHtml;
+        els.pinnedRoutes.style.display = 'flex';
+
+        els.pinnedRoutes.querySelectorAll('.pin-chip').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const p = valid[Number(btn.dataset.pinIdx)];
+            if (!p) return;
+            selectStop('from', p.from, false);
+            selectStop('to', p.to, true);
+          });
+        });
+        els.pinnedRoutes.querySelectorAll('.pin-del-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const p = valid[Number(btn.dataset.pinDel)];
+            if (!p) return;
+            togglePinnedRoute(p.from, p.to);
+          });
+        });
+      }
+
+      // ============================================================
       // 検索履歴の保存・表示（localStorage、直近6件）
       // ============================================================
       const HISTORY_STORAGE_KEY = 'diadesk_search_history_v1';
@@ -2797,7 +3146,13 @@
         const chipsHtml = valid.map((h, idx) => {
           const fn = state.stopMap.get(h.from).name;
           const tn = state.stopMap.get(h.to).name;
-          return `<button type="button" class="history-chip" data-hist-idx="${idx}">${escapeHtml(fn)} → ${escapeHtml(tn)}</button>`;
+          const pinned = isRoutePinned(h.from, h.to);
+          return `
+            <span class="history-chip-wrap">
+              <button type="button" class="history-chip" data-hist-idx="${idx}">${escapeHtml(fn)} → ${escapeHtml(tn)}</button>
+              <button type="button" class="history-pin-btn ${pinned ? 'is-pinned' : ''}" data-hist-pin="${idx}" title="${pinned ? '固定解除' : 'この区間を固定'}" aria-label="${pinned ? '固定解除' : 'この区間を固定'}">${pinned ? '★' : '☆'}</button>
+            </span>
+          `;
         }).join('');
         els.recentSearches.innerHTML =
           '<span class="quick-label">🕘 最近の検索:</span>' +
@@ -2811,6 +3166,15 @@
             if (!h) return;
             selectStop('from', h.from, false);
             selectStop('to', h.to, true);
+          });
+        });
+
+        els.recentSearches.querySelectorAll('.history-pin-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const h = valid[Number(btn.dataset.histPin)];
+            if (!h) return;
+            togglePinnedRoute(h.from, h.to);
           });
         });
 
@@ -2919,6 +3283,75 @@
         ).join('');
         els.memoBanner.innerHTML = builtinHtml + memoHtml;
         els.memoBanner.classList.add('show');
+      }
+
+      function setBackupStatus(msg, isError) {
+        if (!els.backupStatus) return;
+        els.backupStatus.textContent = msg;
+        els.backupStatus.classList.toggle('is-error', Boolean(isError));
+      }
+
+      function buildPersonalBackupPayload() {
+        return {
+          app: 'DiaDesk',
+          schema: 1,
+          exported_at: new Date().toISOString(),
+          memos: loadStopMemos(),
+          pinned: loadPinnedRoutes(),
+          sukawaSuspended: state.sukawaSuspended
+        };
+      }
+
+      function applyPersonalBackupPayload(rawText) {
+        if (!rawText) return { ok: false, error: 'テキストが空です。' };
+        let parsed;
+        try {
+          parsed = JSON.parse(rawText);
+        } catch (_) {
+          return { ok: false, error: 'JSON形式が正しくありません。' };
+        }
+        if (!parsed || typeof parsed !== 'object' || parsed.app !== 'DiaDesk') {
+          return { ok: false, error: 'DiaDeskのバックアップデータではありません。' };
+        }
+
+        const nextMemos = {};
+        if (parsed.memos && typeof parsed.memos === 'object' && !Array.isArray(parsed.memos)) {
+          Object.entries(parsed.memos).forEach(([k, v]) => {
+            if (typeof k === 'string' && typeof v === 'string' && v.trim()) {
+              nextMemos[k] = v.trim();
+            }
+          });
+        }
+        saveStopMemos(nextMemos);
+
+        const nextPinned = [];
+        if (Array.isArray(parsed.pinned)) {
+          parsed.pinned.forEach((p) => {
+            if (p && typeof p.from === 'string' && typeof p.to === 'string' && p.from !== p.to) {
+              if (!nextPinned.some((x) => x.from === p.from && x.to === p.to)) {
+                nextPinned.push({ from: p.from, to: p.to });
+              }
+            }
+          });
+        }
+        savePinnedRoutes(nextPinned);
+
+        if (typeof parsed.sukawaSuspended === 'boolean') {
+          state.sukawaSuspended = parsed.sukawaSuspended;
+          try {
+            localStorage.setItem(SUKAWA_STORAGE_KEY, state.sukawaSuspended ? '1' : '0');
+          } catch (_) {}
+          syncConditionUI();
+        }
+
+        syncMemoInputFromSelection();
+        renderMemoList();
+        renderPinnedRoutes();
+        renderSearchHistory();
+        updateMemoBanner();
+        runSearch();
+
+        return { ok: true, memoCount: Object.keys(nextMemos).length, pinCount: nextPinned.length };
       }
 
       // ============================================================
@@ -3055,6 +3488,13 @@
         return Number(n).toLocaleString('ja-JP') + '円';
       }
 
+      // 小児普通運賃（大人片道の半額を10円単位切り上げ）
+      function calcChildFare(fareYen) {
+        const f = Number(fareYen) || 0;
+        if (f <= 0) return 0;
+        return Math.ceil(f / 20) * 10;
+      }
+
       function initPassQuickChips() {
         if (!els.passQuickRow) return;
         const presets = [190, 240, 270, 310, 350, 370, 410, 460, 540, 630, 720, 900, 1000, 1200];
@@ -3089,7 +3529,18 @@
           ? '<span style="font-size:11px;color:#065f46;font-weight:700;">✓ 原紙表と照合済</span>'
           : '<span style="font-size:11px;color:#64748b;font-weight:700;">計算式算出</span>';
 
+        const childFare = calcChildFare(fareYen);
+        const roundFare = Number(fareYen) * 2;
+
         els.passResultArea.innerHTML = `
+          <div class="pass-section-card" style="background:#f8fafc;">
+            <div class="pass-section-title"><span>普通運賃（目安）</span><span style="font-size:11px;color:#64748b;">小児は半額・10円切上</span></div>
+            <div class="pass-grid cols-3">
+              <div class="pass-cell"><div class="pass-cell-label">大人片道</div><div class="pass-cell-val">${formatYen(fareYen)}</div></div>
+              <div class="pass-cell"><div class="pass-cell-label">小児片道</div><div class="pass-cell-val">${formatYen(childFare)}</div></div>
+              <div class="pass-cell"><div class="pass-cell-label">大人往復</div><div class="pass-cell-val">${formatYen(roundFare)}</div></div>
+            </div>
+          </div>
           <div class="pass-section-card">
             <div class="pass-section-title"><span>通勤定期</span>${badge}</div>
             <div class="pass-grid cols-3">
@@ -3343,10 +3794,13 @@
         }
         const suffix = fareInfo.sameZone ? '〜' : (fareInfo.flat ? '均一' : '');
         const kmTxt = fareInfo.km ? ` (${fareInfo.km}km)` : '';
+        const childFare = calcChildFare(fareInfo.fare);
+        const roundFare = fareInfo.fare * 2;
+        const subHtml = `<span class="fare-sub-info">小児${childFare}円・往復${roundFare}円</span>`;
         if (clickOpts && clickOpts.passFare && !clickOpts.blocked) {
-          return `<button type="button" class="fare-badge clickable" data-pass-fare="${clickOpts.passFare}" data-pass-label="${escapeHtml(clickOpts.passLabel || '')}" title="タップして定期料金を計算">💴 ${fareInfo.fare}円${suffix}${kmTxt} ▸定期</button>`;
+          return `<button type="button" class="fare-badge clickable" data-pass-fare="${clickOpts.passFare}" data-pass-label="${escapeHtml(clickOpts.passLabel || '')}" title="タップして定期料金を計算">💴 ${fareInfo.fare}円${suffix}${kmTxt} ▸定期</button>${subHtml}`;
         }
-        return `<span class="fare-badge">💴 ${fareInfo.fare}円${suffix}${kmTxt}</span>`;
+        return `<span class="fare-badge">💴 ${fareInfo.fare}円${suffix}${kmTxt}</span>${subHtml}`;
       }
 
       // ============================================================
