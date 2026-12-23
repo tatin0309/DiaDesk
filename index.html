@@ -3013,7 +3013,8 @@
           const s3 = round10HalfUp(s1Raw * 2.7);
           const s6 = round10HalfUp((s1Raw * 90) / 19);
           const s12 = round10HalfUp(s6 * 1.6);
-          const sOneway = round10HalfUp(s1Raw * 0.5);
+          const sOneway1 = round10HalfUp(s1Raw * 0.5);
+          const sOneway3 = round10HalfUp(s1Raw * 2.7 * 0.5);
           const cs1 = round10HalfUp(s1Raw * 0.5);
           const cs3 = round10HalfUp(s1Raw * 2.7 * 0.5);
           const cs6 = round10HalfUp(s6 * 0.5);
@@ -3022,11 +3023,16 @@
           base = {
             commute: [c1, c3, c6],
             student: [s1, s3, s6, s12],
-            student_oneway: sOneway,
+            student_oneway: [sOneway1, sOneway3],
             child_student: [cs1, cs3, cs6, cs12],
             exact: false
           };
         }
+
+        // 通学片道は原紙表上「1ヶ月・3ヶ月」（通学小児1/3ヶ月と同額）
+        const studentOneway = Array.isArray(base.student_oneway)
+          ? base.student_oneway
+          : [base.student_oneway, base.child_student[1]];
 
         // 障害者割引（原紙P6〜P10：通常1ヶ月の3割引、3ヶ月は5%引／1ヶ月・3ヶ月のみ）
         const dc1 = round10HalfUp(base.commute[0] * 0.7);
@@ -3038,6 +3044,7 @@
 
         return {
           ...base,
+          student_oneway: studentOneway,
           disabled_commute: [dc1, dc3],
           disabled_student: [ds1, ds3],
           disabled_student_oneway: [dso1, dso3]
@@ -3099,9 +3106,10 @@
               <div class="pass-cell"><div class="pass-cell-label">6ヶ月</div><div class="pass-cell-val">${formatYen(res.student[2])}</div></div>
               <div class="pass-cell"><div class="pass-cell-label">12ヶ月</div><div class="pass-cell-val">${formatYen(res.student[3])}</div></div>
             </div>
-            <div style="margin-top:8px;" class="pass-cell">
-              <span class="pass-cell-label">通学片道（1ヶ月）：</span>
-              <strong style="font-size:14px;">${formatYen(res.student_oneway)}</strong>
+            <div style="font-size:11px;font-weight:800;color:var(--text-sub);margin:8px 0 4px;">通学片道（1ヶ月・3ヶ月）</div>
+            <div class="pass-grid">
+              <div class="pass-cell"><div class="pass-cell-label">1ヶ月</div><div class="pass-cell-val">${formatYen(res.student_oneway[0])}</div></div>
+              <div class="pass-cell"><div class="pass-cell-label">3ヶ月</div><div class="pass-cell-val">${formatYen(res.student_oneway[1])}</div></div>
             </div>
           </div>
           <div class="pass-section-card">
