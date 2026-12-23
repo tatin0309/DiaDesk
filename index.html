@@ -2867,13 +2867,17 @@
 
         const zMap = table.stop_to_zone || {};
         if (!(fromName in zMap) || !(toName in zMap)) return null;
-        const zA = zMap[fromName];
-        const zB = zMap[toName];
-        if (zA === zB) {
+        const toRange = (v) => (Array.isArray(v) ? [v[0], v[1]] : [v, v]);
+        const [a0, a1] = toRange(zMap[fromName]);
+        const [b0, b1] = toRange(zMap[toName]);
+
+        // 同一区界・同一区間内（または隣接区界）は初乗り190円
+        if (Math.max(a0, b0) <= Math.min(a1, b1)) {
           return { fare: 190, km: null, sameZone: true, table };
         }
-        const hi = Math.max(zA, zB);
-        const lo = Math.min(zA, zB);
+        // 料金表にない途中停留所（○）は「乗車は手前区界・降車は後区界」＝常に外側の区界を適用
+        const lo = Math.min(a0, b0);
+        const hi = Math.max(a1, b1);
         const row = table.matrix_rtl && table.matrix_rtl[hi - 1];
         const cell = row && row[hi - 1 - lo];
         if (!cell) return null;
