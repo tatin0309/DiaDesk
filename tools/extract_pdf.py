@@ -716,6 +716,12 @@ def main() -> int:
         default=script_dir / "extract_review_summary.txt",
         help="検算サマリー出力パス",
     )
+    parser.add_argument(
+        "--bump-sw",
+        type=Path,
+        default=None,
+        help="指定した sw.js の CACHE_NAME バージョンを自動更新する（例: sw.js）",
+    )
     args = parser.parse_args()
 
     if not args.pdf_dir.exists():
@@ -806,6 +812,21 @@ def main() -> int:
     # 保存
     args.out_json.parent.mkdir(parents=True, exist_ok=True)
     args.out_json.write_text(json.dumps(timetable, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    # Service Worker の CACHE_NAME 自動バンプ
+    if args.bump_sw and args.bump_sw.exists():
+        sw_text = args.bump_sw.read_text(encoding="utf-8")
+        stamp = datetime.datetime.now().strftime("%Y%m%d%H%M")
+        new_cache = f"const CACHE_NAME = 'diadesk-cache-v2.0-{stamp}';"
+        updated_sw, count = re.subn(
+            r"const\s+CACHE_NAME\s*=\s*['\"][^'\"]+['\"]\s*;",
+            new_cache,
+            sw_text,
+            count=1,
+        )
+        if count > 0:
+            args.bump_sw.write_text(updated_sw, encoding="utf-8")
+            print(f"[INFO] {args.bump_sw} の CACHE_NAME を更新しました -> diadesk-cache-v2.0-{stamp}")
 
     # 検算サマリー作成
     summary_lines = [
