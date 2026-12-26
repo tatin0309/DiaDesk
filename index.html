@@ -3624,9 +3624,27 @@
 
         const zMap = table.stop_to_zone || {};
         if (!(fromName in zMap) || !(toName in zMap)) return null;
+
+        let fromZoneVal = zMap[fromName];
+        let toZoneVal = zMap[toName];
+
+        // 循環線など始点・終点の両端に同一停留所がある表では、進行方向（右回り／左回り）に応じて両端の区界を使い分ける
+        if (table.loop_end_zones && table.loop_end_zones.end_stop_to_zone) {
+          const endMap = table.loop_end_zones.end_stop_to_zone;
+          const revKw = table.loop_end_zones.reverse_direction_keyword || '右回り';
+          const isReverse = String((route && route.direction) || '').includes(revKw);
+          const fromInEnd = fromName in endMap;
+          const toInEnd = toName in endMap;
+          if (fromInEnd && !toInEnd) {
+            fromZoneVal = isReverse ? endMap[fromName] : zMap[fromName];
+          } else if (!fromInEnd && toInEnd) {
+            toZoneVal = isReverse ? zMap[toName] : endMap[toName];
+          }
+        }
+
         const toRange = (v) => (Array.isArray(v) ? [v[0], v[1]] : [v, v]);
-        const [a0, a1] = toRange(zMap[fromName]);
-        const [b0, b1] = toRange(zMap[toName]);
+        const [a0, a1] = toRange(fromZoneVal);
+        const [b0, b1] = toRange(toZoneVal);
 
         // 同一区界・同一区間内（または隣接区界）は初乗り190円
         if (Math.max(a0, b0) <= Math.min(a1, b1)) {
